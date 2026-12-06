@@ -148,7 +148,9 @@ async function work(slot, id) {
     log(`job ${id} failed (${err.code || 'ai_failed'}): ${err.message}`);
     const message =
       err.code === 'ai_busy' ? 'Claude is busy (plan limit reached). Please try again later.' : err.code === 'ai_timeout' ? 'Claude took too long.' : 'Claude could not answer.';
-    await ref.update({ status: 'error', finished: Timestamp.now(), errorCode: err.code || 'ai_failed', errorMessage: message }).catch(() => {});
+    // errorDetail: the first line of what claude said, so a failure can be read from Firestore without logging in
+    const detail = String(err.message || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 3).join(' | ').slice(0, 300);
+    await ref.update({ status: 'error', finished: Timestamp.now(), errorCode: err.code || 'ai_failed', errorMessage: message, errorDetail: detail }).catch(() => {});
   }
 }
 

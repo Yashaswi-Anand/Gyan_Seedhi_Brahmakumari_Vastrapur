@@ -78,5 +78,24 @@ service cloud.firestore {
       allow create: if validResult(request.resource.data, id);
       allow update, delete: if false; // the first attempt of the day is final
     }
+
+    // AI chat answered by Claude on the VPS (src/services/claudeDirect.js + poller/poller.mjs).
+    // The poller writes with the Admin SDK, which these rules do not limit.
+    match /ai_workers/{name} {
+      allow read: if true;   // heartbeat: host name, last seen, model
+      allow write: if false;
+    }
+    match /ai_jobs/{id} {
+      allow get: if id.matches('[a-f0-9]{32}');   // one job, by its random id
+      allow list, update, delete: if false;
+      allow create: if id.matches('[a-f0-9]{32}')
+        && request.resource.data.keys().hasOnly(['status', 'created', 'today', 'messagesGz'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.created == request.time
+        && isDateKey(request.resource.data.today)
+        && request.resource.data.messagesGz is bytes
+        && request.resource.data.messagesGz.size() > 10
+        && request.resource.data.messagesGz.size() < 900000;
+    }
   }
 }

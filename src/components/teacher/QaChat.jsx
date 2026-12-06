@@ -4,6 +4,7 @@ import { useLang } from '@/context/LanguageContext';
 import { useQuestions } from '@/context/QuestionsContext';
 import { CANCELLED, applyProposal, checkOffer, checkProposal, numberQuestions, offerResult, runListQuestions } from '@/services/qaTools';
 import { getJson, postJson, serverErrorDetail, serverErrorMessage } from '@/services/serverApi';
+import { askClaude, claudeFailed, claudeOnline } from '@/services/claudeDirect';
 import { formatDateKey, todayKey } from '@/utils/date';
 import OfferCard from './OfferCard';
 import ProposalCard from './ProposalCard';
@@ -124,6 +125,8 @@ export default function QaChat({ questions }) {
         if (st.provider === 'claude-vps') setAiName('Claude');
       })
       .catch(() => {});
+    // Claude on the VPS answers whenever its poller is online (no server setting needed)
+    claudeOnline().then((on) => on && setAiName('Claude'));
   }, []);
 
   const commit = (next) => {
@@ -259,7 +262,24 @@ ${m.text}`,
     let cur = start;
     try {
       for (let step = 0; step < MAX_STEPS; step++) {
-        let data = await postJson('/api/qa-chat', { messages: cur.messages, today: todayKey() });
+        let data;
+        if (await claudeOnline()) {
+          // Claude on the VPS, straight through Firestore (src/services/claudeDirect.js)
+          setAiName('Claude');
+          try {
+            data = await askClaude(cur.messages, todayKey(), setQueued);
+          } catch (err) {
+            if (err.code === 'too_large') throw err;
+            // Claude could not answer (VPS problem, plan limit, no answer in time): this turn and the next
+            // 10 minutes go to Gemini instead, so the chat keeps working
+            claudeFailed();
+            setAiName('Gemini');
+            data = await postJson('/api/qa-chat', { messages: cur.messages, today: todayKey() });
+          }
+        } else {
+          setAiName('Gemini');
+          data = await postJson('/api/qa-chat', { messages: cur.messages, today: todayKey() });
+        }
         if (data.job) {
           // Claude on the VPS: the turn is queued; wait for its answer
           setAiName('Claude');

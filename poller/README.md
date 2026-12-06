@@ -24,7 +24,17 @@ Teacher's browser ──POST /api/qa-chat──► Netlify function ──► Fi
   using up the Max plan. Jobs older than 2 days are deleted by the poller.
 - Translation (`/api/translate`) still uses Gemini.
 
-## Switch the chat to Claude (Netlify)
+## The direct route (2026-12-06) - no Netlify setting needed
+
+The page itself checks the poller's heartbeat (`ai_workers`, readable by the browser) and, when a poller was seen in
+the last 90 s, writes the turn straight to `ai_jobs` and listens for the answer (`src/services/claudeDirect.js`).
+Otherwise it uses `/api/qa-chat` as before (Gemini). What a browser may do is limited by `firestore.rules`: read
+`ai_workers`; create ONE pending job of a fixed shape with a 32-hex id and the server's own time; read a job by id;
+nothing else (no listing, changing or deleting). **These rules must be published** (Firebase console -> Firestore ->
+Rules, or `firebase deploy --only firestore:rules`) before the direct route can work; until then the page quietly
+keeps using Gemini. There is no daily cap on this route yet (the Netlify route has `AI_DAILY_TURNS`).
+
+## Switch the chat to Claude (Netlify, the older route)
 
 Site configuration → Environment variables:
 
