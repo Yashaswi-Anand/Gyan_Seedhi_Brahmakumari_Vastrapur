@@ -1,5 +1,5 @@
 /* Murli Wordle: 5 letters, 6 tries, English or Hinglish; Word of the day (saved) or Practice (never saved). */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   clueOf,
   dailyEntry,
@@ -56,6 +56,8 @@ export default function WordleGame({ games, toast, active }) {
   const [stack, setStack] = useState('');
   const [flipRow, setFlipRow] = useState(-1);
   const [busy, setBusy] = useState(false);
+  // set at once on submit, so a fast double tap can't send the same guess twice
+  const submitting = useRef(false);
   const [shake, setShake] = useState(0);
   const [showClue, setShowClue] = useState(false);
 
@@ -125,7 +127,7 @@ export default function WordleGame({ games, toast, active }) {
   }, [playing, busy]);
 
   const submit = useCallback(() => {
-    if (!playing || busy) return;
+    if (!playing || busy || submitting.current) return;
     if (stack.length < WORD_LEN) {
       toast(ERRORS.BAD_GUESS);
       setShake((n) => n + 1);
@@ -147,10 +149,12 @@ export default function WordleGame({ games, toast, active }) {
       setPractice((p) => ({ ...p, guesses: g }));
       result = { ok: true, status: wordleStatus(g, word), tries: g.length };
     }
+    submitting.current = true;
     setFlipRow(guesses.length);
     setStack('');
     setBusy(true);
     setTimeout(() => {
+      submitting.current = false;
       setBusy(false);
       setFlipRow(-1);
       if (result.status === 'won') {
