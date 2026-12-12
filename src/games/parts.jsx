@@ -21,7 +21,6 @@ export function Keyboard({ onKey, colours = {} }) {
   );
 }
 
-/** English / Hinglish clue switch (one setting for both games). */
 /** English / Hinglish clue switch. `long` adds the word "clues"; `seg` draws it as one joined toggle. */
 export function ClueChips({ value, onChange, long = false, seg = false }) {
   return (

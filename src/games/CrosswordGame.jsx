@@ -267,18 +267,20 @@ function Play({ games, opened, onBack, onOpen, toast, active }) {
       </div>
       {!fin && (
         <>
-          <div className="mg-acts cw">
-            <button type="button" onClick={del} aria-label="Delete letter">
-              ⌫ Delete
-            </button>
-            <button type="button" onClick={check} aria-label="Check letters">
-              ✓ Check
-            </button>
-            <button type="button" onClick={doReveal} aria-label="Reveal letter">
-              💡 Reveal
-            </button>
+          <div className="mg-pad">
+            <div className="mg-acts sm">
+              <button type="button" onClick={del} aria-label="Delete letter">
+                ⌫ Delete
+              </button>
+              <button type="button" onClick={check} aria-label="Check letters">
+                ✓ Check
+              </button>
+              <button type="button" onClick={doReveal} aria-label="Reveal letter">
+                💡 Reveal
+              </button>
+            </div>
+            <Keyboard onKey={type} />
           </div>
-          <Keyboard onKey={type} />
         </>
       )}
       {fin && (

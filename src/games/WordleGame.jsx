@@ -258,18 +258,20 @@ export default function WordleGame({ games, toast, active }) {
 
       {(playing || busy) && (
         <>
-          <div className="mg-acts">
-            <button type="button" onClick={del}>
-              ⌫ Delete
-            </button>
-            <button type="button" aria-pressed={showClue} onClick={() => setShowClue((v) => !v)}>
-              💡 Clue
-            </button>
-            <button type="button" className="go" onClick={submit}>
-              ✓ Submit
-            </button>
+          <div className="mg-pad">
+            <div className="mg-acts sm">
+              <button type="button" onClick={del} aria-label="Delete letter">
+                ⌫ Delete
+              </button>
+              <button type="button" aria-pressed={showClue} onClick={() => setShowClue((v) => !v)}>
+                💡 Clue
+              </button>
+              <button type="button" className="go" onClick={submit}>
+                ✓ Submit
+              </button>
+            </div>
+            <Keyboard onKey={press} colours={colours} />
           </div>
-          <Keyboard onKey={press} colours={colours} />
           <div className="mg-legend">
             <span>
               <i style={{ background: 'var(--ok)' }} />

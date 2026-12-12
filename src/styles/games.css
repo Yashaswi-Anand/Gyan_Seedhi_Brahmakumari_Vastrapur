@@ -32,9 +32,13 @@
 .mg-acts button { flex: 1; padding: 12px 6px; border-radius: 13px; font-size: 16px; font-weight: 700; border: 1.5px solid var(--line); background: #fff; color: var(--red-deep); min-height: 48px; }
 .mg-acts button.go { background: var(--red); border-color: var(--red); color: #fff; flex: 1.4; }
 .mg-acts button:active { transform: scale(.97); }
-/* Crossword: a slim row of small pills */
-.mg-acts.cw { justify-content: center; gap: 8px; margin: 8px 0 6px; }
-.mg-acts.cw button { flex: 0 1 auto; min-height: 36px; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+/* both games: the action pills and the keyboard sit on one white panel */
+.mg-pad { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 10px 8px 8px; margin-top: 10px; box-shadow: 0 2px 12px rgba(150, 40, 80, .07); }
+.mg-pad .mg-kb { margin-top: 0; }
+.mg-acts.sm { justify-content: center; gap: 8px; margin: 0 0 10px; }
+.mg-acts.sm button { flex: 0 1 auto; min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--red-soft); color: var(--red-deep); font-size: 14px; font-weight: 600; }
+.mg-acts.sm button[aria-pressed='true'] { background: #f6c9d6; }
+.mg-acts.sm button.go { background: var(--red); color: #fff; padding: 6px 18px; font-weight: 700; }
 
 .mg-kb { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .mg-krow { display: flex; gap: 5px; justify-content: center; }
