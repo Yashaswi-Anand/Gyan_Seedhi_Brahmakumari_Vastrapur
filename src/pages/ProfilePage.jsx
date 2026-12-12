@@ -4,6 +4,8 @@ import Avatar from '@/components/common/Avatar';
 import Icon from '@/components/common/Icon';
 import TopBar from '@/components/common/TopBar';
 import GrowthTree from '@/components/tree/GrowthTree';
+import { GamesStats } from '@/games/parts';
+import { useGames } from '@/games/useGames';
 import { useApp } from '@/context/AppContext';
 import { useLang } from '@/context/LanguageContext';
 import { BADGES } from '@/data/badges';
@@ -24,6 +26,7 @@ import { squarePhoto } from '@/utils/image';
 
 export default function ProfilePage() {
   const { user, logout, setPhoto } = useApp();
+  const games = useGames(user.mobile);
   const { t, tn, cal } = useLang();
   const navigate = useNavigate();
   const fileRef = useRef(null);
@@ -157,6 +160,14 @@ export default function ProfilePage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        {/* Murli Games: shown in English, like the games themselves */}
+        <div className="sec">
+          <h3>{t('मेरे खेल')}</h3>
+          <div className="card mg-gamescard" lang="en">
+            <GamesStats stats={games.stats} />
           </div>
         </div>
 

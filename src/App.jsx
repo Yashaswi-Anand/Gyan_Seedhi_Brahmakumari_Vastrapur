@@ -3,6 +3,7 @@ import { AppProvider, useApp } from '@/context/AppContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { QuestionsProvider } from '@/context/QuestionsContext';
 import AppShell from '@/layouts/AppShell';
+import GamesPage from '@/pages/GamesPage';
 import HomePage from '@/pages/HomePage';
 import LoginPage from '@/pages/LoginPage';
 import ProfilePage from '@/pages/ProfilePage';
@@ -41,6 +42,7 @@ export default function App() {
               <Route element={<AppShell withNav />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/rank" element={<RankPage />} />
+                <Route path="/games" element={<GamesPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route
                   path="/questions"

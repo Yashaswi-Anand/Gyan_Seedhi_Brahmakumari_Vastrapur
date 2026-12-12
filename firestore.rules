@@ -79,6 +79,72 @@ service cloud.firestore {
       allow update, delete: if false; // the first attempt of the day is final
     }
 
+    // ---------- Murli Games (src/games/gamesRepo.js) ----------
+    // No points, badges or ranking come from games; streaks are worked out in the app.
+    function isMobile(v) { return v is string && v.matches('[6-9][0-9]{9}'); }
+
+    // true when `key` ("YYYY-MM-DD") is today's India date, with 15 minutes of grace after midnight
+    function isIndiaToday(key) {
+      let p = key.split('-');
+      let start = timestamp.date(int(p[0]), int(p[1]), int(p[2])) - duration.value(330, 'm');
+      return request.time >= start && request.time < start + duration.value(1455, 'm');
+    }
+
+    // game_wordle/{mobile}_{date}_{mode}: one Word of the day (Practice is never saved)
+    function validWordle(d, id) {
+      return d.keys().hasOnly(['mobile', 'date', 'mode', 'guesses', 'status', 'updatedAt', 'finishedAt'])
+        && isMobile(d.mobile)
+        && isDateKey(d.date)
+        && d.mode in ['en', 'hg']
+        && id == d.mobile + '_' + d.date + '_' + d.mode
+        && d.guesses is list && d.guesses.size() >= 1 && d.guesses.size() <= 6
+        && d.status in ['in_progress', 'won', 'lost']
+        && (d.status != 'lost' || d.guesses.size() == 6)
+        && isIndiaToday(d.date);   // DAY_CHANGED
+    }
+    match /game_wordle/{id} {
+      allow read: if true;
+      allow create: if validWordle(request.resource.data, id);
+      // ALREADY_FINISHED: a won or lost word never changes; guesses are only ever added
+      allow update: if validWordle(request.resource.data, id)
+        && resource.data.status == 'in_progress'
+        && request.resource.data.guesses.size() > resource.data.guesses.size();
+      allow delete: if false;
+    }
+
+    // game_cw/{mobile}_{level}: one crossword level ('#' block, '_' empty, A-Z letter)
+    function validCrossword(d, id) {
+      return d.keys().hasOnly(['mobile', 'level', 'grid', 'reveals', 'updatedAt', 'completedOn', 'completedAt'])
+        && isMobile(d.mobile)
+        && isIntIn(d.level, 1, 12)
+        && id == d.mobile + '_' + string(d.level)
+        && d.grid is string && d.grid.size() <= 100 && d.grid.matches('[#_A-Z]+')
+        && isIntIn(d.reveals, 0, 100)
+        && (!('completedOn' in d) || (isDateKey(d.completedOn) && !d.grid.matches('.*_.*')))
+        // LOCKED: level N opens only after level N-1 is completed
+        && (d.level == 1
+            || 'completedOn' in get(/databases/$(database)/documents/game_cw/$(d.mobile + '_' + string(d.level - 1))).data);
+    }
+    match /game_cw/{id} {
+      allow read: if true;
+      allow create: if validCrossword(request.resource.data, id);
+      // a completed level is read-only; reveals never go down
+      allow update: if validCrossword(request.resource.data, id)
+        && !('completedOn' in resource.data)
+        && request.resource.data.reveals >= resource.data.reveals;
+      allow delete: if false;
+    }
+
+    // game_profile/{mobile}: the clue language shared by both games
+    match /game_profile/{mobile} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['mobile', 'clueLang', 'updatedAt'])
+        && request.resource.data.mobile == mobile
+        && isMobile(mobile)
+        && request.resource.data.clueLang in ['e', 'h'];
+      allow delete: if false;
+    }
+
     // AI chat answered by Claude on the VPS (src/services/claudeDirect.js + poller/poller.mjs).
     // The poller writes with the Admin SDK, which these rules do not limit.
     match /ai_workers/{name} {
