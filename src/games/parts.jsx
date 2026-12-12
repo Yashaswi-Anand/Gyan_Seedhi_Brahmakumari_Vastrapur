@@ -22,15 +22,17 @@ export function Keyboard({ onKey, colours = {} }) {
 }
 
 /** English / Hinglish clue switch (one setting for both games). */
-export function ClueChips({ value, onChange, long = false }) {
+/** English / Hinglish clue switch. `long` adds the word "clues"; `seg` draws it as one joined toggle. */
+export function ClueChips({ value, onChange, long = false, seg = false }) {
   return (
-    <div className="mg-chips" role="group" aria-label="Clue language">
+    <div className={`mg-chips${seg ? ' seg' : ''}`} role="group" aria-label="Clue language">
       {[
-        ['e', long ? 'English clues' : 'English'],
-        ['h', long ? 'Hinglish clues' : 'Hinglish'],
+        ['e', 'English'],
+        ['h', 'Hinglish'],
       ].map(([k, label]) => (
         <button type="button" key={k} className={value === k ? 'on' : ''} aria-pressed={value === k} onClick={() => onChange(k)}>
           {label}
+          {long && <span className="w"> clues</span>}
         </button>
       ))}
     </div>
@@ -118,7 +120,7 @@ export function HelpSheet({ onClose, game = 'wordle' }) {
               <b>✓ Check</b> marks wrong letters in red.
             </li>
             <li>
-              <b>💡 Reveal letter</b> fills the selected square.
+              <b>💡 Reveal</b> fills the selected square with its letter.
             </li>
             <li>Finish a level to unlock the next one. There are 12 levels.</li>
             <li>Your letters are saved as you type, so you can stop and come back later.</li>

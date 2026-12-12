@@ -13,6 +13,7 @@ import {
   wordCells,
   wrongCells,
 } from './logic';
+import Icon from '@/components/common/Icon';
 import { ClueChips, Keyboard } from './parts';
 
 function LevelList({ games, onOpen, toast }) {
@@ -212,14 +213,17 @@ function Play({ games, opened, onBack, onOpen, toast, active }) {
   return (
     <div>
       <div className="mg-pbar">
-        <button type="button" className="back" onClick={onBack}>
-          ← Levels
+        <button type="button" className="back" onClick={onBack} aria-label="All levels">
+          <Icon name="back" size={22} />
         </button>
+        <ClueChips value={clueLang} onChange={setClueLang} long seg />
         <h3>
-          Level {level} · {m.rows}×{m.cols}
+          Level {level}
+          <small>
+            {m.rows}×{m.cols}
+          </small>
         </h3>
       </div>
-      <ClueChips value={clueLang} onChange={setClueLang} long />
       {!fin && aw && (
         <div className="mg-cbar">
           <button type="button" aria-label="Previous clue" onClick={() => step(-1)}>
@@ -263,15 +267,15 @@ function Play({ games, opened, onBack, onOpen, toast, active }) {
       </div>
       {!fin && (
         <>
-          <div className="mg-acts">
-            <button type="button" onClick={del}>
+          <div className="mg-acts cw">
+            <button type="button" onClick={del} aria-label="Delete letter">
               ⌫ Delete
             </button>
-            <button type="button" onClick={check}>
+            <button type="button" onClick={check} aria-label="Check letters">
               ✓ Check
             </button>
-            <button type="button" onClick={doReveal}>
-              💡 Reveal letter
+            <button type="button" onClick={doReveal} aria-label="Reveal letter">
+              💡 Reveal
             </button>
           </div>
           <Keyboard onKey={type} />
