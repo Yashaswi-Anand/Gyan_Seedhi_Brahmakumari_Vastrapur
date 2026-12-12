@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Avatar from '@/components/common/Avatar';
 import Icon from '@/components/common/Icon';
 import TopBar from '@/components/common/TopBar';
+import SettingsPanel from '@/components/settings/SettingsPanel';
 import GrowthTree from '@/components/tree/GrowthTree';
 import { GamesStats } from '@/games/parts';
 import { useGames } from '@/games/useGames';
@@ -25,13 +26,14 @@ import { sum } from '@/utils/helpers';
 import { squarePhoto } from '@/utils/image';
 
 export default function ProfilePage() {
-  const { user, logout, setPhoto } = useApp();
+  const { user, logout, setPhoto, isTeacher } = useApp();
   const games = useGames(user.mobile);
   const { t, tn, cal } = useLang();
   const navigate = useNavigate();
   const fileRef = useRef(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoMsg, setPhotoMsg] = useState('');
+  const [showSettings, setShowSettings] = useState(false);
 
   const pickPhoto = () => {
     setPhotoMsg('');
@@ -170,6 +172,25 @@ export default function ProfilePage() {
             <GamesStats stats={games.stats} />
           </div>
         </div>
+
+        {/* teacher only: the Gemini key settings, opened on tap (they load from the server) */}
+        {isTeacher && (
+          <div className="sec">
+            <button
+              type="button"
+              className="sec-toggle"
+              aria-expanded={showSettings}
+              onClick={() => setShowSettings((v) => !v)}
+            >
+              <Icon name="gear" size={22} />
+              <span>{t('सेटिंग्स')}</span>
+              <i className={showSettings ? 'open' : ''} aria-hidden="true">
+                <Icon name="back" size={18} />
+              </i>
+            </button>
+            {showSettings && <SettingsPanel />}
+          </div>
+        )}
 
         <button
           className="btn line"

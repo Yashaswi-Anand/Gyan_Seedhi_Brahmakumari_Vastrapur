@@ -574,9 +574,36 @@
   white-space: nowrap;
 }
 
-/* Settings tab */
+/* Settings: a section of the Profile page (teacher only) */
 .settings {
   gap: 14px;
+}
+.sec-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--red-deep);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+}
+.sec-toggle span {
+  flex: 1;
+}
+.sec-toggle i {
+  display: grid;
+  transform: rotate(-90deg);
+  transition: transform 0.2s;
+}
+.sec-toggle i.open {
+  transform: rotate(90deg);
 }
 .set-card {
   background: #fff;

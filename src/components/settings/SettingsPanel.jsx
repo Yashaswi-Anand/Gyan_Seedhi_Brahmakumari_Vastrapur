@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/common/Icon';
 import SecretInput from '@/components/common/SecretInput';
-import WeeklyLimitCard from '@/components/settings/WeeklyLimitCard';
-import TopBar from '@/components/common/TopBar';
+import WeeklyLimitCard from './WeeklyLimitCard';
 import { useLang } from '@/context/LanguageContext';
 import { postJson } from '@/services/serverApi';
 
@@ -37,8 +36,8 @@ function errorText(err, t) {
   }
 }
 
-/** Teacher only: change the Gemini API key the AI features use (e.g. to switch account). */
-export default function SettingsPage() {
+/** Teacher only, inside the Profile page: change the Gemini API key the AI features use (e.g. to switch account). */
+export default function SettingsPanel() {
   const { t } = useLang();
   const [st, setSt] = useState(null);
   const [loadErr, setLoadErr] = useState(null);
@@ -106,9 +105,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <>
-      <TopBar title="सेटिंग्स" />
-      <div className="pad stack settings">
+    <div className="stack settings">
         <section className="set-card">
           <h3>
             <Icon name="star" size={18} /> {t('Gemini API key')}
@@ -192,7 +189,6 @@ export default function SettingsPage() {
             <li>{t('मुफ़्त (free) योजना में सीमित अनुरोध मिलते हैं, और Google इस डेटा से अपने मॉडल सुधार सकता है। बिलिंग चालू करें तो खर्च सीमा ज़रूर लगाएँ।')}</li>
           </ol>
         </section>
-      </div>
-    </>
+    </div>
   );
 }

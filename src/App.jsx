@@ -11,7 +11,6 @@ import QuestionsAdminPage from '@/pages/QuestionsAdminPage';
 import QuizPage from '@/pages/QuizPage';
 import RankPage from '@/pages/RankPage';
 import ResultPage from '@/pages/ResultPage';
-import SettingsPage from '@/pages/SettingsPage';
 import WheelPage from '@/pages/WheelPage';
 
 function LoginRoute() {
@@ -52,14 +51,8 @@ export default function App() {
                     </TeacherOnly>
                   }
                 />
-                <Route
-                  path="/settings"
-                  element={
-                    <TeacherOnly>
-                      <SettingsPage />
-                    </TeacherOnly>
-                  }
-                />
+                {/* Settings now lives in a section of the Profile page */}
+                <Route path="/settings" element={<Navigate to="/profile" replace />} />
               </Route>
               <Route element={<AppShell />}>
                 <Route path="/quiz" element={<QuizPage />} />
