@@ -6,6 +6,7 @@ import InstallAppCard from '@/components/common/InstallAppCard';
 import LanguageSwitch from '@/components/common/LanguageSwitch';
 import Logo from '@/components/common/Logo';
 import PointsSplit from '@/components/common/PointsSplit';
+import MissedDaysCard from '@/components/home/MissedDaysCard';
 import PracticeCalendar from '@/components/home/PracticeCalendar';
 import DatePdfCard from '@/components/teacher/DatePdfCard';
 import TopThreeCard from '@/components/teacher/TopThreeCard';
@@ -129,6 +130,9 @@ export default function HomePage() {
           {t(played ? 'फिर से अभ्यास (अंक नहीं जुड़ेंगे)' : 'अभ्यास शुरू करें')}
         </button>
       </div>
+
+      {/* the last 2 days' quizzes, when missed (their marks count for that day) */}
+      {qStatus === 'ready' && <MissedDaysCard user={user} skip={qDate} />}
 
       {/* teacher: this week's top 3 students */}
       {isTeacher && <TopThreeCard />}

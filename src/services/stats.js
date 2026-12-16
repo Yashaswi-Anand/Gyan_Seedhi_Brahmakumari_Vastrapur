@@ -10,7 +10,22 @@ export function weekStart(key) {
   return dateKey(addDays(d, -((d.getDay() + 6) % 7)));
 }
 
-export const hasPlayedToday =(u) => u.plays.some((p) => p.date === todayKey());
+export const hasPlayedOn = (u, date) => u.plays.some((p) => p.date === date);
+
+export const hasPlayedToday = (u) => hasPlayedOn(u, todayKey());
+
+/** How many days back a missed quiz can still be done, with its marks counted for that day. */
+export const MISSED_DAYS = 2;
+
+/** The last MISSED_DAYS days before today that this member hasn't practised, newest first. */
+export function missedDates(u, today = todayKey()) {
+  const out = [];
+  for (let k = 1; k <= MISSED_DAYS; k++) {
+    const d = dateKey(addDays(parseDateKey(today), -k));
+    if (!hasPlayedOn(u, d)) out.push(d);
+  }
+  return out;
+}
 
 export const todaysPlay = (u) => u.plays.find((p) => p.date === todayKey()) || null;
 

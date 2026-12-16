@@ -698,3 +698,20 @@ body.en .hbig small{font-size:18px}
 .hello-name{display:flex;align-items:center;gap:12px}
 .avlink{flex:none;padding:0;border:0;background:none;border-radius:50%}
 .avlink .avatar{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--red-soft)}
+
+/* ---------- missed days on the home page (last 2 days, marks count for that day) ---------- */
+.mdays{margin:14px 16px 0;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:#fff;display:grid;gap:10px}
+
+.mdh{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}
+
+.mdh b{display:block;font-size:16px}
+
+.mdh small{display:block;font-size:13px;color:var(--muted);line-height:1.35}
+
+.mdic{width:44px;height:44px;border-radius:12px;background:var(--red-soft);color:var(--red-deep);display:grid;place-items:center}
+
+.mdrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:12px;background:#FFFBF7;color:var(--ink);font-weight:600;text-align:left}
+
+.mdgo{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:999px;background:var(--red);color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+
+.mdgo svg{transform:rotate(180deg)}

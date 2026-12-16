@@ -10,7 +10,7 @@ import WheelBlock from '@/components/wheel/WheelBlock';
 import { useApp } from '@/context/AppContext';
 import { useLang } from '@/context/LanguageContext';
 import { daysInMonth, leafCount, treeStage } from '@/services/stats';
-import { formatTime } from '@/utils/date';
+import { formatLong, formatTime, parseDateKey } from '@/utils/date';
 import { prefersReducedMotion } from '@/utils/helpers';
 
 /** Counts the score up from 0 once when the screen opens. */
@@ -31,7 +31,7 @@ function useCountUp(target, ms = 800) {
 
 export default function ResultPage() {
   const { user, lastQuiz } = useApp();
-  const { t, lang } = useLang();
+  const { t, lang, cal } = useLang();
   const navigate = useNavigate();
   const shown = useCountUp(lastQuiz?.summary.tot ?? 0);
 
@@ -49,7 +49,7 @@ export default function ResultPage() {
 
   return (
     <>
-      <TopBar title="आज का परिणाम" logo lang={false} />
+      <TopBar title={R.missed ? 'परिणाम' : 'आज का परिणाम'} logo lang={false} />
       <Celebration />
       <div className="pad stack" style={{ gap: 18 }}>
         {/* congratulations and the score, every time a quiz is finished */}
@@ -62,10 +62,12 @@ export default function ResultPage() {
             <Icon name="trophy" size={40} />
           </div>
           <h2 className="cele-title">{t('बधाई हो!')}</h2>
-          <p className="cele-sub">{t(R.practice ? 'अभ्यास पूरा हुआ' : 'आज का अभ्यास पूरा हुआ')}</p>
+          <p className="cele-sub">{t(R.practice ? 'अभ्यास पूरा हुआ' : R.missed ? 'छूटा हुआ अभ्यास पूरा हुआ' : 'आज का अभ्यास पूरा हुआ')}</p>
 
           <div className="cele-score">
-            <p className="eyebrow">{t(R.practice ? 'अभ्यास (अंक नहीं जुड़े)' : 'आज के अंक')}</p>
+            <p className="eyebrow">
+              {R.missed ? `${formatLong(parseDateKey(R.date), cal)} · ${t('अंक')}` : t(R.practice ? 'अभ्यास (अंक नहीं जुड़े)' : 'आज के अंक')}
+            </p>
             <p className="cele-num">
               <b>{shown}</b> <small>/ {total}</small>
             </p>
@@ -106,7 +108,8 @@ export default function ResultPage() {
           </div>
         </div>
 
-        {!R.practice && <WheelBlock />}
+        {/* the wheel is for today's practice only */}
+        {!R.practice && !R.missed && <WheelBlock />}
 
         {R.newB.length > 0 && (
           <div className="card stack" style={{ gap: 8 }}>

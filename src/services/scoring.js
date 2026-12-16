@@ -4,7 +4,7 @@ import { BADGES } from '@/data/badges';
 import { todayKey } from '@/utils/date';
 import { sum } from '@/utils/helpers';
 import { buildAnswers } from './answers';
-import { earnedBadgeIds, hasPlayedToday } from './stats';
+import { earnedBadgeIds, hasPlayedOn } from './stats';
 
 export function summarizeQuiz(qs, res) {
   const isSelf = (k) => qs[k].type === 'self';
@@ -25,14 +25,15 @@ export function summarizeQuiz(qs, res) {
 /**
  * Builds the result for the result screen.
  * Returns { summary, play } where `play` is the record to save (null for a practice replay).
+ * `date` is the day the quiz belongs to: today, or a missed earlier day.
  */
-export function buildResult(user, qs, res, practice) {
+export function buildResult(user, qs, res, practice, date = todayKey()) {
   const s = summarizeQuiz(qs, res);
   let play = null;
   let newB = [];
-  if (!practice && !hasPlayedToday(user)) {
+  if (!practice && !hasPlayedOn(user, date)) {
     play = {
-      date: todayKey(),
+      date,
       points: s.tot,
       mPts: s.mp,
       cPts: s.sp,
@@ -51,5 +52,5 @@ export function buildResult(user, qs, res, practice) {
     newB = BADGES.filter((b) => after[b.id] && !before[b.id]);
   }
   // saved = this attempt was recorded as today's play (not a practice replay)
-  return { play, summary: { ...s, newB, practice, saved: !!play } };
+  return { play, summary: { ...s, newB, practice, saved: !!play, date, missed: date !== todayKey() } };
 }

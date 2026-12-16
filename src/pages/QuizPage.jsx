@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import AnswerFeedback from '@/components/quiz/AnswerFeedback';
 import Lifelines from '@/components/quiz/Lifelines';
 import MatchBoard from '@/components/quiz/MatchBoard';
@@ -13,12 +13,23 @@ import { maxMarks } from '@/constants/config';
 import { useApp } from '@/context/AppContext';
 import { useLang } from '@/context/LanguageContext';
 import { useQuestions } from '@/context/QuestionsContext';
+import { buildQuestions } from '@/data/questions';
 import { useQuizEngine } from '@/hooks/useQuizEngine';
+import { registerQuestionTranslations } from '@/i18n/translate';
+import { fetchDayQuestions } from '@/services/questionsRepo';
 import { buildResult } from '@/services/scoring';
-import { hasPlayedToday } from '@/services/stats';
+import { hasPlayedToday, missedDates } from '@/services/stats';
+import { formatLong, parseDateKey } from '@/utils/date';
+
+/** Runs today's quiz, or with ?date=YYYY-MM-DD the quiz of a missed day (one of the last 2). */
+export default function QuizPage() {
+  const [params] = useSearchParams();
+  const day = params.get('date');
+  return day ? <MissedQuiz date={day} /> : <TodayQuiz />;
+}
 
 /** Waits for today's questions, then runs the quiz. */
-export default function QuizPage() {
+function TodayQuiz() {
   const { user } = useApp();
   const { status, questions, date } = useQuestions();
   const { t, tq } = useLang();
@@ -28,9 +39,38 @@ export default function QuizPage() {
   return <Quiz key={date} questions={questions} practice={hasPlayedToday(user)} />;
 }
 
-function Quiz({ questions, practice }) {
+/** A missed day's quiz: only for the last 2 days, once, and its marks go to that day. */
+function MissedQuiz({ date }) {
+  const { user } = useApp();
+  const { t } = useLang();
+  // decided once: after the result is saved the day is no longer "missed", but this attempt goes on
+  const [allowed] = useState(() => missedDates(user).includes(date));
+  const [day, setDay] = useState({ status: 'loading', questions: [] });
+
+  useEffect(() => {
+    if (!allowed) return undefined;
+    let live = true;
+    fetchDayQuestions(date)
+      .then((docs) => {
+        if (!live) return;
+        if (!docs) return setDay({ status: 'none', questions: [] });
+        registerQuestionTranslations(docs);
+        setDay({ status: 'ready', questions: buildQuestions(docs) });
+      })
+      .catch(() => live && setDay({ status: 'none', questions: [] }));
+    return () => {
+      live = false;
+    };
+  }, [date, allowed]);
+
+  if (!allowed || day.status === 'none') return <Navigate to="/" replace />;
+  if (day.status === 'loading') return <p className="note" style={{ margin: 16 }}>{t('प्रश्न लोड हो रहे हैं…')}</p>;
+  return <Quiz key={date} questions={day.questions} practice={false} date={date} />;
+}
+
+function Quiz({ questions, practice, date }) {
   const { user, addPlay, setLastQuiz } = useApp();
-  const { t, tq } = useLang();
+  const { t, tq, cal } = useLang();
   const navigate = useNavigate();
   // Fixed for the whole attempt, even after today's play gets saved or questions change.
   const [setup] = useState(() => ({ qs: questions, practice }));
@@ -45,7 +85,7 @@ function Quiz({ questions, practice }) {
   const canLifeline = !q.done && !isMatch && !isSelf;
 
   const finish = () => {
-    const { play, summary } = buildResult(user, game.qs, game.res, game.practice);
+    const { play, summary } = buildResult(user, game.qs, game.res, game.practice, date);
     if (play) addPlay(play);
     setLastQuiz({ qs: game.qs, res: game.res, summary });
     navigate('/result', { replace: true });
@@ -74,6 +114,12 @@ function Quiz({ questions, practice }) {
         gapAt={game.qs.findIndex((x) => x.type === 'self')}
         marks={maxMarks(question)}
       />
+
+      {date && (
+        <p className="note" style={{ margin: '10px 16px 0' }}>
+          {t('छूटा हुआ अभ्यास')}: {formatLong(parseDateKey(date), cal)}
+        </p>
+      )}
 
       {game.practice && (
         <p className="note" style={{ margin: '10px 16px 0' }}>

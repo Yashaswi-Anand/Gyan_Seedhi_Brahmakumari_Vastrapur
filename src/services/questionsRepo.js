@@ -64,6 +64,16 @@ export async function fetchQuestionSet(dateKey) {
 }
 
 /**
+ * A past day's own question set (that day's murli questions and the chart questions of that day),
+ * or null when the day has no published murli questions of its own.
+ */
+export async function fetchDayQuestions(dateKey) {
+  const set = await fetchQuestionSet(dateKey);
+  const own = set.date === dateKey && set.questions.some((q) => q.category === 'murli');
+  return own ? set.questions : null;
+}
+
+/**
  * All questions saved for one date (published and drafts), in the order students see them.
  * A date without its own chart questions gets the chart questions students see that day.
  */

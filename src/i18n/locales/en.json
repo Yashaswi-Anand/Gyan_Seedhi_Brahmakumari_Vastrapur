@@ -576,5 +576,8 @@
   "फ़ोटो हटाएँ": "Remove photo",
   "फ़ोटो तैयार हो रही है…": "Preparing photo…",
   "कृपया कोई फ़ोटो चुनें।": "Please choose a photo.",
-  "यह फ़ोटो नहीं लग पाई। कोई दूसरी फ़ोटो चुनें।": "This photo could not be used. Please choose another one."
+  "यह फ़ोटो नहीं लग पाई। कोई दूसरी फ़ोटो चुनें।": "This photo could not be used. Please choose another one.",
+  "छूटा हुआ अभ्यास": "Missed practice",
+  "पिछले 2 दिनों का अभ्यास अभी कर सकते हैं, अंक उसी दिन में जुड़ेंगे।": "You can still do the last 2 days' practice. The marks count for that day.",
+  "छूटा हुआ अभ्यास पूरा हुआ": "Missed practice is complete"
 }
