@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "check:i18n": "node scripts/check-translations.mjs",
     "seed:questions": "node scripts/seed-questions.mjs",
-    "test:games": "node scripts/test-games.mjs"
+    "test:games": "node scripts/test-games.mjs",
+    "test:daily": "node scripts/test-daily-questions.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^8.2.0",

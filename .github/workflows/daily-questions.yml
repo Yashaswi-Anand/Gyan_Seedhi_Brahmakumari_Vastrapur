@@ -1,0 +1,60 @@
+# Adds the next day's quiz every morning with no one involved: 5 murli questions written by Gemini
+# (1 fill in the blank, 3 multiple choice, 1 true/false) and the chart questions copied from the day before.
+# See scripts/daily-questions.mjs.
+#
+# Needs one repository secret: GEMINI_API_KEY (Settings -> Secrets and variables -> Actions).
+# Optional repository variable: GEMINI_MODEL.
+name: Daily questions
+
+on:
+  schedule:
+    # 9:00 AM India time (03:30 UTC), then every hour until 5:00 PM (11:30 UTC).
+    # The first run that succeeds adds the day; later runs see it is done and stop at once.
+    - cron: '30 3-11 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Date to add (YYYY-MM-DD). Empty = tomorrow'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Dry run: write the questions but save nothing'
+        type: boolean
+        default: false
+
+# never two runs at once (they would both add the same day)
+concurrency:
+  group: daily-questions
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  add-questions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Add the next day's questions
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          EVENT: ${{ github.event_name }}
+          DATE: ${{ inputs.date }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [ -n "$DATE" ]; then args+=(--date "$DATE"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          # a manual run reports any failure; a scheduled run before 5 PM only warns and tries again next hour
+          if [ "$EVENT" = "workflow_dispatch" ]; then args+=(--strict); fi
+          node scripts/daily-questions.mjs "${args[@]}"

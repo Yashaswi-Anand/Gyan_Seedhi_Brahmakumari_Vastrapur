@@ -95,6 +95,24 @@ Both AI features (Gemini, default model `gemini-4-hydrogen`, changeable with the
 
 If the key is missing, the chat and the translate button say the AI service isn't set up; the teacher can still add questions by hand in प्रश्न सूची.
 
+### Next day's questions, added automatically (GitHub Actions)
+
+Every morning `.github/workflows/daily-questions.yml` runs `scripts/daily-questions.mjs` on GitHub, with no one involved:
+
+1. At **9:00 AM India time** it picks **tomorrow's** date. If that date already has questions (added by hand or by an earlier run), it stops.
+2. It fetches tomorrow's Hindi murli from madhubanmurli.org (`server/murli.js`).
+3. Gemini writes 5 murli questions in Hindi, English and Gujarati: **1 खाली जगह भरें, 3 सही उत्तर चुनें, 1 सही या गलत**, each with an explanation from the murli.
+4. The script checks them: the right shape, the quoted murli line really is in the murli (and holds the fill-in answer), no question gives away another's answer. Then a second Gemini pass answers them from the murli alone and must agree with every answer. Up to 3 tries.
+5. It saves them as published and copies the newest earlier day's **chart questions** to the date.
+
+If something fails (the murli not published yet, Gemini busy, the checks not passing), the run tries again every hour until **5:00 PM**. From 5 PM a failure fails the run, and GitHub emails the repository owner. Students never lose the day: with no questions for a date, the app shows the latest earlier set.
+
+**Setup (once):** GitHub repo → **Settings → Secrets and variables → Actions** → **New repository secret** `GEMINI_API_KEY` (the same kind of key as above). Optional variable `GEMINI_MODEL`. The job writes with the app's public Firebase config, within `firestore.rules`, so it needs no Firebase key.
+
+**Run it by hand:** GitHub → **Actions → Daily questions → Run workflow**. Leave the date empty for tomorrow, or give one (`YYYY-MM-DD`); tick **Dry run** to see the questions in the log without saving. Locally: `GEMINI_API_KEY=... node scripts/daily-questions.mjs --date 2026-12-20 --dry-run`. Offline tests: `npm run test:daily`.
+
+GitHub turns scheduled workflows off after 60 days without a commit on a public repository (it emails first); re-enable it on the Actions tab.
+
 ## Firebase (database)
 
 Questions and student results are stored in **Cloud Firestore** (Firebase project `gyan-seedhi`, location Mumbai, free Spark plan).
