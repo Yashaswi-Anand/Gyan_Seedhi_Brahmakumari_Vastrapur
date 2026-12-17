@@ -1,4 +1,4 @@
-/* Language rules for every AI prompt (Gemini and the Claude poller). */
+/* Language rules for every AI prompt (Gemini). */
 export const BK_LANGUAGE_RULES = `Languages:
 - "hi": Hindi in Devanagari script
 - "en": English

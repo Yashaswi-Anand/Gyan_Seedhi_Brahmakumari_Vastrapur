@@ -1,5 +1,4 @@
-/* The AI chat's fixed instructions and tool list, shared by the Gemini path (server/qaChat.js)
-   and the Claude poller on the VPS (poller/). Plain data: no imports, so both can load it. */
+/* The AI chat's fixed instructions and tool list, used by the Gemini chat (server/qaChat.js). */
 import { BK_LANGUAGE_RULES } from './languageRules.js';
 
 export const SYSTEM = `You are the question assistant inside "Gyan Seedhi", the daily Murli quiz app of Brahma Kumaris Vastrapur. The person chatting with you is the centre's teacher. You help them create and manage quiz questions so they don't have to type them one by one.

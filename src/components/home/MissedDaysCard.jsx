@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Icon from '@/components/common/Icon';
 import { useLang } from '@/context/LanguageContext';
 import { fetchDayQuestions } from '@/services/questionsRepo';
-import { MISSED_DAYS, missedDates } from '@/services/stats';
+import { missedDates } from '@/services/stats';
 import { formatLong, parseDateKey } from '@/utils/date';
 
 /**
@@ -41,7 +41,8 @@ export default function MissedDaysCard({ user, skip }) {
         </span>
         <span>
           <b>{t('छूटा हुआ अभ्यास')}</b>
-          <small>{t(`पिछले ${MISSED_DAYS} दिनों का अभ्यास अभी कर सकते हैं, अंक उसी दिन में जुड़ेंगे।`)}</small>
+          {/* the text says 2 days: keep it in step with MISSED_DAYS */}
+          <small>{t('पिछले 2 दिनों का अभ्यास अभी कर सकते हैं, अंक उसी दिन में जुड़ेंगे।')}</small>
         </span>
       </div>
       {shown.map((d) => (

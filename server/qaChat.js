@@ -7,7 +7,6 @@
 import { ApiError, errorBody, generateContent, modelName, partsOf, stopReason, usageOf } from './gemini.js';
 import { readJson, streamJsonResult } from './http.js';
 import { SYSTEM, TOOLS } from './qaPrompt.js';
-import { handleVpsRequest, vpsEnabled } from './vpsQueue.js';
 import { assertWithinBudget, budgetStatus, recordUsage } from './usage.js';
 
 const MAX_MESSAGES = 80;
@@ -132,8 +131,6 @@ export async function qaChatTurn(body, { apiKey, dev = false } = {}) {
 
 /** POST /api/qa-chat */
 export async function handleQaChatRequest(request, { apiKey, dev = false } = {}) {
-  // AI_PROVIDER=claude-vps: the turn is queued for Claude on the VPS (server/vpsQueue.js)
-  if (vpsEnabled()) return handleVpsRequest(request);
   const { body, error } = await readJson(request, MAX_BODY_CHARS);
   if (error) return error;
   return streamJsonResult(() => qaChatTurn(body, { apiKey, dev }), errorBody);

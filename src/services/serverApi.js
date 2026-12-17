@@ -44,12 +44,6 @@ export function serverErrorMessage(err) {
       return 'इस सप्ताह की AI सीमा पूरी हो गई। सेटिंग्स में सीमा बढ़ाएँ या अगले सोमवार तक रुकें।';
     case 'busy':
       return 'अभी बहुत अनुरोध हैं। एक मिनट बाद फिर कोशिश करें।';
-    case 'ai_offline':
-      return 'AI कंप्यूटर (VPS) अभी जुड़ा नहीं है। थोड़ी देर बाद फिर कोशिश करें।';
-    case 'ai_timeout':
-      return 'AI ने 5 मिनट में जवाब नहीं दिया। फिर से कोशिश करें।';
-    case 'daily_limit':
-      return 'आज की AI सीमा पूरी हो गई। कल फिर कोशिश करें।';
     case 'too_large':
       return 'संदेश बहुत लंबा है। थोड़ा छोटा करके भेजें।';
     case 'cut_off':
@@ -59,7 +53,7 @@ export function serverErrorMessage(err) {
   }
 }
 
-const FRIENDLY = new Set(['no_key', 'offline', 'weekly_limit', 'too_large', 'cut_off', 'ai_offline', 'ai_timeout', 'daily_limit']);
+const FRIENDLY = new Set(['no_key', 'offline', 'weekly_limit', 'too_large', 'cut_off']);
 
 /** The technical reason behind the general "something went wrong" message, shown small so the cause is visible. */
 export function serverErrorDetail(err) {
