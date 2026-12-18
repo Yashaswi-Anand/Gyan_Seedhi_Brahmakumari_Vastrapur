@@ -6,7 +6,8 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# Serverless functions (/api/qa-chat, /api/translate, /api/settings, /api/murli).
+# Serverless functions (/api/qa-chat, /api/translate, /api/settings, /api/murli), and the daily question job
+# (daily-questions-scheduled every hour 9 AM-5 PM India time, which starts daily-questions-run).
 # Needs GEMINI_API_KEY set in Site configuration → Environment variables
 # (optional GEMINI_MODEL to use another Gemini model).
 [functions]

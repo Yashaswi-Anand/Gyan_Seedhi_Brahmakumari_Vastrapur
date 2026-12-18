@@ -6,7 +6,8 @@ export const DEFAULT_MODEL = 'gemini-4-hydrogen';
 export const modelName = () => (process.env.GEMINI_MODEL || DEFAULT_MODEL).trim();
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
-const TIMEOUT_MS = 120000;
+// 2 minutes for the website; the daily question job (no one waiting) sets GEMINI_TIMEOUT_MS higher
+const timeoutMs = () => Number(process.env.GEMINI_TIMEOUT_MS) || 120000;
 
 /** Error with an HTTP-ish status and a short code the app understands. */
 export class ApiError extends Error {
@@ -37,7 +38,7 @@ async function postGenerate(apiKey, body, model) {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs()),
     });
   } catch (err) {
     console.error('Gemini call failed', err);

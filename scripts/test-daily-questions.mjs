@@ -1,7 +1,7 @@
-/* Offline tests for scripts/daily-questions.mjs: the checks and the try / answer-check loop,
+/* Offline tests for server/dailyQuestions.js: the checks and the try / answer-check loop,
    with a stand-in for Gemini (nothing is sent anywhere, nothing is saved).
    Run: node scripts/test-daily-questions.mjs */
-import { checkQuestions, makeQuestions, TF } from './daily-questions.mjs';
+import { checkQuestions, makeQuestions, TF } from '../server/dailyQuestions.js';
 
 const MURLI = `ओम् शान्ति। शिवबाबा बैठ करके अपने बच्चों को, शालिग्रामों को समझाते हैं।
 पवित्र बनना और बनाना - सबसे शुभ कार्य है। नारद और मीरा भक्ति में तीखे गाये जाते हैं।
@@ -162,6 +162,34 @@ const quiet = () => {};
     err = e;
   }
   ok(err?.retry === true && calls.write === 3, 'gives up after 3 tries');
+}
+
+// 9. Gemini busy on the first try: waits (3 minutes), then the second try passes
+{
+  const { ask } = fakeGemini([sample]);
+  let first = true;
+  const busyOnce = async (...a) => {
+    if (first) {
+      first = false;
+      throw Object.assign(new Error('busy'), { code: 'busy' });
+    }
+    return ask(...a);
+  };
+  const waits = [];
+  const qs = await makeQuestions('key', MURLI, quiet, busyOnce, async (ms) => waits.push(ms));
+  ok(qs.length === 5 && waits.join() === String(3 * 60000), `waits after a busy Gemini (${waits.join()})`);
+}
+
+// 10. a wrong key stops at once, without waiting or trying again
+{
+  const waits = [];
+  let err = null;
+  try {
+    await makeQuestions('key', MURLI, quiet, async () => { throw Object.assign(new Error('x'), { code: 'no_key' }); }, async (ms) => waits.push(ms));
+  } catch (e) {
+    err = e;
+  }
+  ok(/key/.test(err?.message) && waits.length === 0, 'wrong key stops at once');
 }
 
 console.log(`${pass} passed, ${failCount} failed`);

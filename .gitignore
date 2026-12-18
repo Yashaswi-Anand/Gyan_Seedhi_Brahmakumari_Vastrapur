@@ -13,3 +13,6 @@ dist
 
 # local Claude Code settings (machine-specific permissions)
 .claude/settings.local.json
+
+# daily question job log (scripts/daily-questions-task.ps1)
+logs/
