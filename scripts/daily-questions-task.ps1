@@ -1,5 +1,5 @@
 # Run by the Windows scheduled task "Gyan Seedhi daily questions" (see scripts/install-daily-task.ps1):
-# adds tomorrow's quiz with scripts/daily-questions.mjs and keeps a log in logs/daily-questions.log.
+# adds the quiz two days ahead with scripts/daily-questions.mjs and keeps a log in logs/daily-questions.log.
 # If the last try of the day (5 PM) fails, Windows shows a notification.
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
@@ -28,7 +28,7 @@ if ($code -ne 0) {
     [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
     $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
     $text = $xml.GetElementsByTagName('text')
-    $text.Item(0).AppendChild($xml.CreateTextNode("Gyan Seedhi: tomorrow's quiz was not added")) | Out-Null
+    $text.Item(0).AppendChild($xml.CreateTextNode("Gyan Seedhi: the quiz two days ahead was not added")) | Out-Null
     $text.Item(1).AppendChild($xml.CreateTextNode("$msg. Add the questions by hand.")) | Out-Null
     $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
     [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($xml))

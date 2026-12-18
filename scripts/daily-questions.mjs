@@ -1,7 +1,7 @@
 /* Runs the daily question job by hand (it normally runs on Netlify, see server/dailyQuestions.js).
 
    node scripts/daily-questions.mjs [--date YYYY-MM-DD] [--dry-run]
-     --date     the day to add (default: tomorrow in India time)
+     --date     the day to add (default: the day after tomorrow in India time)
      --dry-run  write nothing, print the questions (SHOW_ALL=1 prints them in full)
    The Gemini key comes from GEMINI_API_KEY or .env.local (git-ignored). Exit code 1 on failure. */
 import { existsSync } from 'node:fs';

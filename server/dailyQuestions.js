@@ -1,6 +1,7 @@
-/* The daily question job: adds the next day's quiz with no one involved.
+/* The daily question job: adds the quiz two days ahead with no one involved
+   (the run on 18 Dec adds 20 Dec, so a failed day still has a whole day to be fixed).
 
-   1. Picks the date: tomorrow in India time (or a given date).
+   1. Picks the date: the day after tomorrow in India time (or a given date).
    2. Does nothing if that date already has questions (added by hand, or by an earlier run).
    3. Fetches that day's Hindi murli from madhubanmurli.org.
    4. Gemini writes 5 murli questions in Hindi, English and Gujarati:
@@ -36,9 +37,10 @@ export const TF = { hi: ['हाँ, सही है', 'नहीं, गलत
 const IST_MS = 5.5 * 3600 * 1000;
 const istNow = () => new Date(Date.now() + IST_MS); // read with getUTC*
 export const istHour = () => istNow().getUTCHours();
-export function istTomorrow() {
+export const DAYS_AHEAD = 2; // today 18 Dec -> adds 20 Dec
+export function istTargetDate(daysAhead = DAYS_AHEAD) {
   const d = istNow();
-  d.setUTCDate(d.getUTCDate() + 1);
+  d.setUTCDate(d.getUTCDate() + daysAhead);
   return d.toISOString().slice(0, 10);
 }
 
@@ -305,7 +307,7 @@ const countFor = async (date) => (await getDocs(query(collection(db(), 'question
  * Adds one day's quiz. Returns { ok, message, questions? }: ok is false only for a failure (the caller
  * decides whether that is final). `deadline` limits the Gemini tries (see makeQuestions).
  */
-export async function runDailyQuestions({ apiKey, date = istTomorrow(), dryRun = false, log = console.log, deadline = Infinity }) {
+export async function runDailyQuestions({ apiKey, date = istTargetDate(), dryRun = false, log = console.log, deadline = Infinity }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: 'bad date (use YYYY-MM-DD)' };
   const existing = await countFor(date);
   if (existing) return { ok: true, message: `${date} already has ${existing} questions: nothing to do.` };

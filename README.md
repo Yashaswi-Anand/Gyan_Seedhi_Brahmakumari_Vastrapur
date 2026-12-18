@@ -95,12 +95,12 @@ Both AI features (Gemini, default model `gemini-4-hydrogen`, changeable with the
 
 If the key is missing, the chat and the translate button say the AI service isn't set up; the teacher can still add questions by hand in प्रश्न सूची.
 
-### Next day's questions, added automatically (Netlify)
+### Questions two days ahead, added automatically (Netlify)
 
 Every hour from **9:00 AM to 5:00 PM India time**, Netlify runs the daily question job (`server/dailyQuestions.js`) with no one involved and no computer needing to be on:
 
-1. It picks **tomorrow's** date. If that date already has questions (added by hand or by an earlier run), it stops at once.
-2. It fetches tomorrow's Hindi murli from madhubanmurli.org (`server/murli.js`).
+1. It picks the **day after tomorrow** (the run on 18 Dec adds 20 Dec), so a failed day still leaves a whole day to add the questions by hand. If that date already has questions (added by hand or by an earlier run), it stops at once.
+2. It fetches that day's Hindi murli from madhubanmurli.org (`server/murli.js`).
 3. Gemini writes 5 murli questions in Hindi, English and Gujarati: **1 खाली जगह भरें, 3 सही उत्तर चुनें, 1 सही या गलत**, each with an explanation from the murli.
 4. The script checks them: the right shape, the quoted murli line really is in the murli (and holds the fill-in answer), no question gives away another's answer. Then a second Gemini pass answers them from the murli alone and must agree with every answer.
 5. It saves them as published and copies the newest earlier day's **chart questions** to the date.
@@ -109,7 +109,7 @@ How it runs: `netlify/functions/daily-questions-scheduled.mjs` is a scheduled fu
 
 It runs on Netlify, not GitHub Actions, because madhubanmurli.org (behind Cloudflare) refuses GitHub's servers but serves Netlify's.
 
-Gemini models are often overloaded ("high demand"). The job tries `gemini-3.8-flash` first (change with a `DAILY_QUESTIONS_MODEL` environment variable), switches to another model the key can use when one is busy, and tries again within the run while time allows. A run that fails leaves the day empty, and the next hourly run tries again. If the 5 PM run fails too, add the questions by hand in प्रश्न सूची. Students never lose the day: with no questions for a date, the app shows the latest earlier set.
+Gemini models are often overloaded ("high demand"). The job tries `gemini-3.8-flash` first (change with a `DAILY_QUESTIONS_MODEL` environment variable), switches to another model the key can use when one is busy, and tries again within the run while time allows. A run that fails leaves the day empty, and the next hourly run tries again. If the 5 PM run fails too, there is still the whole next day to add the questions by hand in प्रश्न सूची. Students never lose the day: with no questions for a date, the app shows the latest earlier set.
 
 **See what happened:** Netlify → **Logs → Functions** → `daily-questions-run` (lines start with "daily questions:"). **Run it now:** Netlify → Logs → Functions → `daily-questions-scheduled` → **Run now**. Background functions need a current Netlify plan (Free, Personal, Pro or Enterprise), not a legacy one.
 

@@ -1,7 +1,7 @@
 /* Offline tests for server/dailyQuestions.js: the checks and the try / answer-check loop,
    with a stand-in for Gemini (nothing is sent anywhere, nothing is saved).
    Run: node scripts/test-daily-questions.mjs */
-import { checkQuestions, makeQuestions, TF } from '../server/dailyQuestions.js';
+import { checkQuestions, istTargetDate, makeQuestions, TF } from '../server/dailyQuestions.js';
 
 const MURLI = `ओम् शान्ति। शिवबाबा बैठ करके अपने बच्चों को, शालिग्रामों को समझाते हैं।
 पवित्र बनना और बनाना - सबसे शुभ कार्य है। नारद और मीरा भक्ति में तीखे गाये जाते हैं।
@@ -190,6 +190,15 @@ const quiet = () => {};
     err = e;
   }
   ok(/key/.test(err?.message) && waits.length === 0, 'wrong key stops at once');
+}
+
+// 11. the job adds the day after tomorrow, in India time
+{
+  const realNow = Date.now;
+  const at = (iso) => { Date.now = () => Date.parse(iso); const d = istTargetDate(); Date.now = realNow; return d; };
+  ok(at('2026-12-18T03:30:00Z') === '2026-12-20', '9 AM India on 18 Dec adds 20 Dec');
+  ok(at('2026-12-18T19:00:00Z') === '2026-12-21', 'after midnight India time (19 Dec) adds 21 Dec');
+  ok(at('2026-12-30T05:00:00Z') === '2027-01-01', 'year end: 30 Dec adds 1 Jan');
 }
 
 console.log(`${pass} passed, ${failCount} failed`);

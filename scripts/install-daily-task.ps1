@@ -1,4 +1,4 @@
-# Creates (or updates) the Windows scheduled task that adds tomorrow's quiz every day:
+# Creates (or updates) the Windows scheduled task that adds the quiz two days ahead every day:
 # 9:00 AM, then every hour until 5:00 PM. It asks Windows to wake the computer from sleep for each run
 # (Windows may not, e.g. on battery); if a run is missed because the computer was off or asleep, it runs as
 # soon as the computer is on again. It runs only while you are signed in to Windows, hidden, as you.
@@ -14,5 +14,5 @@ $trigger.Repetition = (New-ScheduledTaskTrigger -Once -At 9:00AM -RepetitionInte
 $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
   -ExecutionTimeLimit (New-TimeSpan -Minutes 55) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings `
-  -Description "Adds tomorrow's Gyan Seedhi quiz (scripts/daily-questions.mjs). Log: logs\daily-questions.log" -Force | Out-Null
+  -Description "Adds the Gyan Seedhi quiz two days ahead (scripts/daily-questions.mjs). Log: logs\daily-questions.log" -Force | Out-Null
 Get-ScheduledTask -TaskName $name | Get-ScheduledTaskInfo | Select-Object TaskName, NextRunTime
