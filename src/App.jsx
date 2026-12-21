@@ -42,6 +42,7 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/rank" element={<RankPage />} />
                 <Route path="/games" element={<GamesPage />} />
+                <Route path="/games/:game" element={<GamesPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route
                   path="/questions"

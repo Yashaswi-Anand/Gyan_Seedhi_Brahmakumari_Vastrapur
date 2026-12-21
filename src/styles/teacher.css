@@ -4,7 +4,8 @@
 .nav.four {
   grid-template-columns: repeat(4, 1fr);
 }
-.nav.four a span {
+.nav.four a span,
+.nav.four button span {
   font-size: 13px;
   white-space: nowrap;
 }
@@ -569,7 +570,8 @@
 .nav.five {
   grid-template-columns: repeat(5, 1fr);
 }
-.nav.five a span {
+.nav.five a span,
+.nav.five button span {
   font-size: 12px;
   white-space: nowrap;
 }

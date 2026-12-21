@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { CROSSWORD_LEVELS, GAME_WORDS, WORDLE_BANK, WORDLE_START } from '../src/data/murliGames.js';
 import * as L from '../src/games/logic.js';
+import { MURLI_WORDS } from '../src/data/murliWords.js';
 
 let passed = 0;
 const failed = [];
@@ -111,7 +112,8 @@ await test('daily schedule: round 1 matches the prototype; new round reshuffles 
     const bank = L.bankOf(mode);
     const p = L.perm(bank.length, seed);
     for (let i = 0; i < bank.length; i++) {
-      assert.equal(L.dailyEntry(mode, L.shiftKey(WORDLE_START, i))[0], bank[p[i]][0], `${mode} day ${i + 1}`);
+      const day = L.shiftKey(WORDLE_START, i); // a replaced word counts from its date on
+      assert.equal(L.dailyEntry(mode, day)[0], L.bankOf(mode, day)[p[i]][0], `${mode} day ${i + 1}`);
     }
     for (let r = 1; r < 12; r++) {
       const last = L.dailyEntry(mode, L.shiftKey(WORDLE_START, r * bank.length - 1))[0];
@@ -143,8 +145,9 @@ await test('keyboard colours: green beats yellow beats grey', () => {
 
 console.log('\nMurli Games: content (seed v1.0)');
 
-await test('146 words, 39 + 42 Wordle words, 12 levels', () => {
-  assert.equal(Object.keys(GAME_WORDS).length, 146);
+await test('154 words, 39 + 42 Wordle words, 12 levels', () => {
+  // 146 of seed v1.0, less 9 that are not murli words, plus 17 murli words in their place (21 Dec 2026)
+  assert.equal(Object.keys(GAME_WORDS).length, 154);
   assert.equal(WORDLE_BANK.en.length, 39);
   assert.equal(WORDLE_BANK.hg.length, 42);
   assert.equal(CROSSWORD_LEVELS.length, 12);
@@ -192,6 +195,56 @@ await test('level 1 matches Appendix A: grids, numbers and clue order', () => {
   assert.equal(m.cells[3][1].num, 4);
   const list = m.order.map((i) => `${m.words[i].num}${m.words[i].d}`);
   assert.deepEqual(list, ['2A', '4A', '1D', '3D']);
+});
+
+console.log('\nMurli Games: guesses must be murli words');
+
+await test('random letters like AEDSF are not accepted; real murli words are', () => {
+  assert.equal(L.isMurliGuess('AEDSF', MURLI_WORDS), false);
+  assert.equal(L.isMurliGuess('QQQQQ', MURLI_WORDS), false);
+  for (const w of ['PEACE', 'WORLD', 'SWARG', 'GYAAN', 'MURLI']) assert.equal(L.isMurliGuess(w, MURLI_WORDS), true, w);
+  assert.equal(L.isMurliGuess('PEAC', MURLI_WORDS), false); // 4 letters
+  assert.equal(L.isMurliGuess('AEDSF', null), true); // list not loaded: never block the game
+});
+
+await test('every Wordle answer is a word found in past murlis', () => {
+  const notFound = [...L.bankOf('en'), ...L.bankOf('hg')].map((e) => e[0]).filter((w) => !MURLI_WORDS.has(w));
+  assert.deepEqual(notFound, []);
+});
+
+await test('suggestions after a non-murli guess: right spelling, never the answer, real murli words', () => {
+  for (const [mode, tag] of [['en', 'e'], ['hg', 'h']]) {
+    for (let i = 0; i < 30; i++) {
+      const answer = L.dailyEntry(mode, L.shiftKey('2026-12-12', i))[0];
+      const picks = L.murliSuggestions('QWERT', mode, answer);
+      assert.equal(picks.length, 3);
+      assert.equal(new Set(picks).size, 3);
+      for (const w of picks) {
+        assert.ok(w !== answer && GAME_WORDS[w][0] === tag && L.isMurliGuess(w, MURLI_WORDS), `${mode} ${w}`);
+      }
+    }
+  }
+  // words sharing letters with the guess come first
+  assert.ok(L.murliSuggestions('PEACX', 'en', 'DRAMA', 1, () => 0)[0].split('').filter((c) => 'PEACX'.includes(c)).length >= 4);
+});
+
+await test('replaced words: days already played keep their word, later days get the new one', () => {
+  assert.equal(L.dailyEntry('hg', '2026-12-13')[0], 'MAMTA');
+  assert.equal(L.dailyEntry('hg', '2026-12-21')[0], 'TAPAS');
+  // the same place in the next round, after 22 Dec
+  const n = L.bankOf('hg').length;
+  const later = Array.from({ length: 2 * n }, (_, i) => L.dailyEntry('hg', L.shiftKey('2026-12-22', i))[0]);
+  assert.ok(later.includes('MALIK') && later.includes('SAHAJ'));
+  assert.ok(!later.includes('MAMTA') && !later.includes('TAPAS'));
+  // every other day of 12-21 Dec keeps its word
+  assert.deepEqual(
+    ['2026-12-12', '2026-12-14', '2026-12-20'].map((d) => L.dailyEntry('hg', d)[0]),
+    ['JAGAT', 'KRIPA', 'LAGAN'],
+  );
+});
+
+await test('the murli word list is big enough to guess with', () => {
+  assert.ok(MURLI_WORDS.size > 2000, `only ${MURLI_WORDS.size} words`);
 });
 
 console.log('\nMurli Games: crossword play');

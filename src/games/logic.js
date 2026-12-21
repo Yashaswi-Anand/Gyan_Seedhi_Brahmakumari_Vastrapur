@@ -1,7 +1,7 @@
 /* Murli Games: rules shared by the screens, the Firestore repo and the tests.
    Pure functions only (no React, no Firestore), so `node scripts/test-games.mjs` can run them.
    Spec: Murli-Games-DB-Spec v1.0 (12 Dec 2026). Section numbers below refer to it. */
-import { CROSSWORD_LEVELS, GAME_WORDS, WORDLE_BANK, WORDLE_START } from '../data/murliGames.js';
+import { CROSSWORD_LEVELS, GAME_WORDS, WORDLE_BANK, WORDLE_REPLACED, WORDLE_START } from '../data/murliGames.js';
 
 export const WORD_LEN = 5;
 export const MAX_TRIES = 6;
@@ -40,6 +40,30 @@ export function untilNextDay(now = Date.now()) {
 export const cleanLetters = (s) => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
 export const isGuess = (g) => typeof g === 'string' && /^[A-Z]{5}$/.test(g);
 
+/**
+ * True when a guess is a real murli word: in `murliWords` (src/data/murliWords.js, built from past
+ * murlis), or one of the games' own words. Without the list (not loaded yet), any 5 letters pass,
+ * so the game never gets stuck.
+ */
+export const isMurliGuess = (g, murliWords) => isGuess(g) && (!murliWords || murliWords.has(g) || !!GAME_WORDS[g]);
+
+/**
+ * Up to `n` murli words to suggest after a guess that is not a murli word: 5-letter game words of
+ * the mode's spelling (English or Hinglish), never the answer, the ones sharing most letters with
+ * the guess first.
+ */
+export function murliSuggestions(guess, mode, answer, n = 3, rand = Math.random) {
+  const tag = mode === 'hg' ? 'h' : 'e';
+  const letters = new Set(String(guess || ''));
+  const shared = (w) => [...new Set(w)].filter((ch) => letters.has(ch)).length;
+  return Object.keys(GAME_WORDS)
+    .filter((w) => isGuess(w) && w !== answer && GAME_WORDS[w][0] === tag)
+    .map((w) => [w, shared(w) + rand()])
+    .sort((x, y) => y[1] - x[1])
+    .slice(0, n)
+    .map(([w]) => w);
+}
+
 /** Clue for a word in 'e' (English) or 'h' (Hinglish). */
 export function clueOf(word, lang) {
   const v = GAME_WORDS[word];
@@ -48,9 +72,14 @@ export function clueOf(word, lang) {
 /** "Eng" or "Hing": the language of the answer word, shown beside crossword clues. */
 export const tagOf = (word) => (GAME_WORDS[word] && GAME_WORDS[word][0] === 'e' ? 'Eng' : 'Hing');
 
-/** The Wordle bank of a mode, keeping only valid 5-letter words that have clues. */
-export function bankOf(mode) {
-  return (WORDLE_BANK[mode] || []).filter(([w]) => isGuess(w) && GAME_WORDS[w]);
+/**
+ * The Wordle bank of a mode on an India date (default: from now on), keeping only valid 5-letter
+ * words that have clues. Words in WORDLE_REPLACED take their new word from its date on; each keeps
+ * its place, so every other day's word stays the same.
+ */
+export function bankOf(mode, date = '9999-12-31') {
+  const swap = date >= WORDLE_REPLACED.from ? WORDLE_REPLACED[mode] || {} : {};
+  return (WORDLE_BANK[mode] || []).map((e) => swap[e[0]] || e).filter(([w]) => isGuess(w) && GAME_WORDS[w]);
 }
 
 /* ---------- Wordle ---------- */
@@ -110,7 +139,7 @@ function roundOrder(mode, n, r) {
  * so everyone gets the same word. Round 1 matches the prototype exactly.
  */
 export function dailyEntry(mode, key) {
-  const bank = bankOf(mode);
+  const bank = bankOf(mode, key);
   const n = bank.length;
   const i = dayIdx(key) - dayIdx(WORDLE_START);
   const r = Math.floor(i / n);

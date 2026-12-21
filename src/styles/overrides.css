@@ -22,6 +22,11 @@
 .nav a.on svg {
   stroke-width: 2.4;
 }
+/* the खेल tab is a button (it opens the games sheet) */
+.nav button {
+  font-family: inherit;
+  cursor: pointer;
+}
 
 /* Login: fit one screen without vertical scrolling.
    The wrapper's bottom padding was being added on top of the 100vh login section. */

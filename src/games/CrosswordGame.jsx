@@ -14,7 +14,7 @@ import {
   wrongCells,
 } from './logic';
 import Icon from '@/components/common/Icon';
-import { ClueChips, Keyboard } from './parts';
+import { Choice, Keyboard, SettingsGroup, Sheet } from './parts';
 
 function LevelList({ games, onOpen, toast }) {
   const { doneSet, stats } = games;
@@ -69,8 +69,8 @@ function LevelList({ games, onOpen, toast }) {
   );
 }
 
-function Play({ games, opened, onBack, onOpen, toast, active }) {
-  const { typeLetter, reveal, saveGrid, clueLang, setClueLang } = games;
+function Play({ games, opened, onBack, onOpen, toast, active, openSettings }) {
+  const { typeLetter, reveal, saveGrid, clueLang } = games;
   const m = opened.model;
   const level = m.level;
   const [grid, setGrid] = useState(opened.grid);
@@ -216,7 +216,10 @@ function Play({ games, opened, onBack, onOpen, toast, active }) {
         <button type="button" className="back" onClick={onBack} aria-label="All levels">
           <Icon name="back" size={22} />
         </button>
-        <ClueChips value={clueLang} onChange={setClueLang} long seg />
+        <button type="button" className="mg-now cw" onClick={openSettings} aria-label="Crossword settings">
+          <span>{clueLang === 'h' ? '📙 Hinglish clues' : '📘 English clues'}</span>
+          <span className="g">⚙</span>
+        </button>
         <h3>
           Level {level}
           <small>
@@ -334,7 +337,7 @@ function Play({ games, opened, onBack, onOpen, toast, active }) {
   );
 }
 
-export default function CrosswordGame({ games, toast, active }) {
+export default function CrosswordGame({ games, toast, active, settingsOpen, openSettings, closeSettings }) {
   const [opened, setOpened] = useState(null);
   const open = (n) => {
     const res = games.openLevel(n); // also creates the level's progress row (spec: open_crossword_level)
@@ -348,9 +351,57 @@ export default function CrosswordGame({ games, toast, active }) {
   return (
     <section aria-label="Crossword">
       {opened ? (
-        <Play key={opened.model.level} games={games} opened={opened} onBack={() => setOpened(null)} onOpen={open} toast={toast} active={active} />
+        <Play key={opened.model.level} games={games} opened={opened} onBack={() => setOpened(null)} onOpen={open} toast={toast} active={active} openSettings={openSettings} />
       ) : (
         <LevelList games={games} onOpen={open} toast={toast} />
+      )}
+
+      {settingsOpen && (
+        <Sheet title="⚙ Crossword settings" onClose={closeSettings}>
+          <SettingsGroup label="Clue language">
+            <Choice icon="📘" title="English clues" sub="Clues written in English" on={games.clueLang === 'e'} onClick={() => games.setClueLang('e')} />
+            <Choice icon="📙" title="Hinglish clues" sub="Clues in Hindi, in English letters" on={games.clueLang === 'h'} onClick={() => games.setClueLang('h')} />
+          </SettingsGroup>
+          <SettingsGroup label="Level">
+            <div className="mg-setlv">
+              {CROSSWORD_SIZES.map((p, idx) => {
+                const n = idx + 1;
+                const st = levelState(n, games.doneSet);
+                const on = opened && opened.model.level === n;
+                return (
+                  <button
+                    type="button"
+                    key={n}
+                    className={`${st}${on ? ' on' : ''}`}
+                    aria-label={`Level ${n}${st === 'done' ? ', done' : st === 'locked' ? ', locked' : ''}`}
+                    aria-pressed={!!on}
+                    onClick={() => {
+                      if (st === 'locked') {
+                        toast(`Finish level ${n - 1} first`);
+                        return;
+                      }
+                      closeSettings();
+                      open(n);
+                    }}
+                  >
+                    {st === 'locked' ? '🔒' : st === 'done' ? '✓' : n}
+                    <small>{p.rows}×{p.cols}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </SettingsGroup>
+          <div className="mg-setrow">
+            {opened && (
+              <button type="button" className="mg-btn2 ghost" onClick={() => { closeSettings(); setOpened(null); }}>
+                All levels
+              </button>
+            )}
+            <button type="button" className="mg-btn2" onClick={closeSettings}>
+              Done
+            </button>
+          </div>
+        </Sheet>
       )}
     </section>
   );

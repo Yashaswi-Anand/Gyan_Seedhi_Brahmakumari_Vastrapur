@@ -4,8 +4,10 @@ import {
   clueOf,
   dailyEntry,
   evaluate,
+  isMurliGuess,
   istToday,
   keyColours,
+  murliSuggestions,
   MAX_TRIES,
   MODE_NAMES,
   MODES,
@@ -17,7 +19,9 @@ import {
   wordleWinDays,
   WORD_LEN,
 } from './logic';
-import { ClueChips, Keyboard } from './parts';
+import { Choice, ClueChips, Keyboard, SettingsGroup, Sheet } from './parts';
+
+const MODE_KEY = 'mg_wordle_mode';
 
 const ERRORS = {
   BAD_GUESS: `Fill all ${WORD_LEN} letters`,
@@ -38,6 +42,45 @@ function MurliLine({ line, word }) {
   );
 }
 
+/** Pop-up card over the board when a guess is not a word from the murlis. */
+function NotMurliWord({ word, picks, count, onPick, onClose }) {
+  return (
+    <div className="mg-nope" role="alert" onClick={onClose}>
+      <div className="card" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="x" aria-label="Close" onClick={onClose}>
+          ✕
+        </button>
+        <div className="lotus" aria-hidden="true">
+          🪷
+        </div>
+        <div className="tiles" aria-label={word}>
+          {[...word].map((ch, i) => (
+            <span key={i} style={{ animationDelay: `${i * 0.06}s` }}>
+              {ch}
+            </span>
+          ))}
+        </div>
+        <h3>Not a murli word</h3>
+        <p>
+          Guess with words Baba speaks in the murli{count ? <> · {count.toLocaleString('en-IN')} words</> : null}.
+        </p>
+        {picks.length > 0 && (
+          <>
+            <small className="try">Try one of these</small>
+            <div className="picks">
+              {picks.map((w) => (
+                <button type="button" key={w} onClick={() => onPick(w)}>
+                  {w}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Countdown() {
   const [t, setT] = useState(untilNextDay);
   useEffect(() => {
@@ -47,9 +90,16 @@ function Countdown() {
   return <b>{t}</b>;
 }
 
-export default function WordleGame({ games, toast, active }) {
+export default function WordleGame({ games, toast, active, settingsOpen, openSettings, closeSettings }) {
   const { wordlePlay, submitGuess, clueLang, setClueLang, stats } = games;
-  const [mode, setMode] = useState('en');
+  // the chosen word language is kept on this phone (settings ⚙)
+  const [mode, setMode] = useState(() => {
+    try {
+      return localStorage.getItem(MODE_KEY) === 'hg' ? 'hg' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
   const [kind, setKind] = useState('daily');
   const [today, setToday] = useState(istToday);
   const [practice, setPractice] = useState(null); // { entry, guesses }
@@ -60,6 +110,16 @@ export default function WordleGame({ games, toast, active }) {
   const submitting = useRef(false);
   const [shake, setShake] = useState(0);
   const [showClue, setShowClue] = useState(false);
+  const [nope, setNope] = useState(null); // { word, picks }: the last guess was not a murli word
+  // words from past murlis (about 50 KB): loaded when Wordle opens, not with the rest of the app
+  const [murliWords, setMurliWords] = useState(null);
+  useEffect(() => {
+    let on = true;
+    import('@/data/murliWords').then((m) => on && setMurliWords(m.MURLI_WORDS)).catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, []);
 
   const daily = kind === 'daily';
   const entry = useMemo(
@@ -77,6 +137,7 @@ export default function WordleGame({ games, toast, active }) {
     setFlipRow(-1);
     setBusy(false);
     setShowClue(false);
+    setNope(null);
   };
 
   const newPractice = useCallback(
@@ -104,6 +165,11 @@ export default function WordleGame({ games, toast, active }) {
   const chooseMode = (m) => {
     if (m === mode) return;
     setMode(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* private mode: just not remembered */
+    }
     reset();
     if (!daily) newPractice(m);
   };
@@ -117,12 +183,14 @@ export default function WordleGame({ games, toast, active }) {
   const press = useCallback(
     (k) => {
       if (!playing || busy) return;
+      setNope(null);
       setStack((s) => (s.length >= WORD_LEN ? s : s + k));
     },
     [playing, busy],
   );
   const del = useCallback(() => {
     if (!playing || busy) return;
+    setNope(null);
     setStack((s) => s.slice(0, -1));
   }, [playing, busy]);
 
@@ -133,6 +201,12 @@ export default function WordleGame({ games, toast, active }) {
       setShake((n) => n + 1);
       return;
     }
+    if (!isMurliGuess(stack, murliWords)) {
+      setNope({ word: stack, picks: murliSuggestions(stack, mode, word) });
+      setShake((n) => n + 1);
+      return;
+    }
+    setNope(null);
     let result;
     if (daily) {
       result = submitGuess(mode, stack, today, word);
@@ -162,7 +236,7 @@ export default function WordleGame({ games, toast, active }) {
         toast(daily ? `🎉 Well done! 🔥 ${sk} day streak` : '🎉 Well done!');
       }
     }, WORD_LEN * 180 + 600);
-  }, [playing, busy, stack, daily, submitGuess, mode, today, word, guesses, toast, stats.plays]);
+  }, [playing, busy, stack, murliWords, daily, submitGuess, mode, today, word, guesses, toast, stats.plays]);
 
   // physical keyboard
   useEffect(() => {
@@ -170,7 +244,11 @@ export default function WordleGame({ games, toast, active }) {
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target?.tagName === 'INPUT') return;
       if (document.querySelector('.mg-ov')) return;
-      if (e.key === 'Enter') submit();
+      if (e.key === 'Escape') setNope(null);
+      else if (e.key === 'Enter') {
+        e.preventDefault(); // or a focused button (e.g. Practice) is pressed too and clears the row
+        submit();
+      }
       else if (e.key === 'Backspace') del();
       else if (/^[a-zA-Z]$/.test(e.key)) press(e.key.toUpperCase());
     };
@@ -186,22 +264,11 @@ export default function WordleGame({ games, toast, active }) {
 
   return (
     <section aria-label="Wordle">
-      <div className="mg-seg" role="tablist" aria-label="Language">
-        {MODES.map((m) => (
-          <button type="button" key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => chooseMode(m)}>
-            {MODE_NAMES[m]}
-            {resultFor(m)}
-          </button>
-        ))}
-      </div>
-      <div className="mg-seg small" role="tablist" aria-label="Game type">
-        <button type="button" role="tab" aria-selected={daily} className={daily ? 'on' : ''} onClick={() => chooseKind('daily')}>
-          ☀️ Word of the day
-        </button>
-        <button type="button" role="tab" aria-selected={!daily} className={!daily ? 'on' : ''} onClick={() => chooseKind('practice')}>
-          🎯 Practice
-        </button>
-      </div>
+      <button type="button" className="mg-now" onClick={openSettings} aria-label="Game settings">
+        <span>{mode === 'en' ? '🔤' : '🪷'} {MODE_NAMES[mode]}</span>
+        <span>{daily ? '☀️ Word of the day' : '🎯 Practice'}</span>
+        <span className="g">⚙ Change</span>
+      </button>
       <div className="mg-info">
         <span>
           {daily ? (
@@ -217,6 +284,19 @@ export default function WordleGame({ games, toast, active }) {
         </span>
       </div>
 
+      <div className="mg-boardw">
+      {nope && (
+        <NotMurliWord
+          word={nope.word}
+          picks={nope.picks}
+          count={murliWords ? murliWords.size : 0}
+          onClose={() => setNope(null)}
+          onPick={(w) => {
+            setNope(null);
+            setStack(w);
+          }}
+        />
+      )}
       <div className="mg-board" aria-label="Guesses">
         {Array.from({ length: MAX_TRIES }, (_, r) => {
           const g = guesses[r];
@@ -244,6 +324,7 @@ export default function WordleGame({ games, toast, active }) {
             </div>
           );
         })}
+      </div>
       </div>
 
       {playing && showClue && (
@@ -315,6 +396,26 @@ export default function WordleGame({ games, toast, active }) {
             )}
           </div>
         </div>
+      )}
+
+      {settingsOpen && (
+        <Sheet title="⚙ Wordle settings" onClose={closeSettings}>
+          <SettingsGroup label="Word language">
+            <Choice icon="🔤" title="English" sub={`Words like PEACE, DRAMA${resultFor('en') ? ` · today${resultFor('en')}` : ''}`} on={mode === 'en'} onClick={() => chooseMode('en')} />
+            <Choice icon="🪷" title="Hinglish" sub={`Words like GYAAN, SWARG${resultFor('hg') ? ` · today${resultFor('hg')}` : ''}`} on={mode === 'hg'} onClick={() => chooseMode('hg')} />
+          </SettingsGroup>
+          <SettingsGroup label="Play">
+            <Choice icon="☀️" title="Word of the day" sub="One word a day for everyone · keeps your streak" on={daily} onClick={() => !daily && chooseKind('daily')} />
+            <Choice icon="🎯" title="Practice" sub="New word every time · no streak" on={!daily} onClick={() => daily && chooseKind('practice')} />
+          </SettingsGroup>
+          <SettingsGroup label="Clue language">
+            <Choice icon="📘" title="English clues" on={clueLang === 'e'} onClick={() => setClueLang('e')} />
+            <Choice icon="📙" title="Hinglish clues" on={clueLang === 'h'} onClick={() => setClueLang('h')} />
+          </SettingsGroup>
+          <button type="button" className="mg-btn2 mg-setdone" onClick={closeSettings}>
+            Done
+          </button>
+        </Sheet>
       )}
     </section>
   );

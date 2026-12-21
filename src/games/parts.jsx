@@ -4,6 +4,34 @@ import { lastDays, LEVEL_COUNT, MODE_NAMES, MODES, wordleModeStats, wordleWinDay
 
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
+/** One choice in a settings sheet: a big tappable card with an icon, a title and a short line. */
+export function Choice({ icon, title, sub, on, onClick }) {
+  return (
+    <button type="button" className={`mg-opt${on ? ' on' : ''}`} aria-pressed={on} onClick={onClick}>
+      <span className="ic" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="tx">
+        <b>{title}</b>
+        {sub && <small>{sub}</small>}
+      </span>
+      <span className="ck" aria-hidden="true">
+        {on ? '✓' : ''}
+      </span>
+    </button>
+  );
+}
+
+/** A titled group of choices in a settings sheet. */
+export function SettingsGroup({ label, children }) {
+  return (
+    <div className="mg-setg" role="group" aria-label={label}>
+      <h4>{label}</h4>
+      <div className="mg-opts">{children}</div>
+    </div>
+  );
+}
+
 /** On-screen A-Z keyboard. `colours` = { letter: 'c' | 'p' | 'a' } for Wordle. */
 export function Keyboard({ onKey, colours = {} }) {
   return (
@@ -57,7 +85,7 @@ export function Sheet({ title, onClose, children }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="mg-ov" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="mg-ov mg-ov-anim" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="mg-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
         <h3>
           {title}
@@ -90,6 +118,10 @@ export function HelpSheet({ onClose, game = 'wordle' }) {
             Guess the hidden murli word in <b>6 tries</b>. Every word has <b>5 letters</b>. Choose <b>English</b> or{' '}
             <b>Hinglish</b> (Hindi words in English letters). Everyone gets the same Word of the day; Practice gives
             unlimited extra words.
+          </p>
+          <p>
+            Each guess must be a <b>real word from the murlis</b> (like PEACE, SWARG or GYAAN). Random letters like
+            AEDSF are not accepted.
           </p>
           <p>
             <span className="mg-mini" style={{ background: 'var(--ok)' }}>A</span> Right letter, right spot
