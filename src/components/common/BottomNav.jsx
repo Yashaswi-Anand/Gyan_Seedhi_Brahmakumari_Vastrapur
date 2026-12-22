@@ -7,9 +7,9 @@ import Icon from './Icon';
 
 const HOME = { to: '/', label: 'होम', icon: 'home' };
 const RESULTS = { to: '/rank', label: 'परिणाम', icon: 'trophy' };
+const SEVA = { to: '/seva', label: 'मनसा सेवा', icon: 'lotus' };
 const GAMES = { to: '/games', label: 'खेल', icon: 'puzzle' };
 const QA = { to: '/questions', label: 'AI', icon: 'chat' };
-const PROFILE = { to: '/profile', label: 'प्रोफ़ाइल', icon: 'user' };
 
 export default function BottomNav() {
   const { t } = useLang();
@@ -18,8 +18,9 @@ export default function BottomNav() {
   const navigate = useNavigate();
   // the खेल tab opens a sheet with the games; picking one opens it at /games/<game>
   const [games, setGames] = useState(false);
-  // the AI tab is shown only to the teacher (Settings is a section of the Profile page)
-  const tabs = isTeacher ? [HOME, RESULTS, GAMES, QA, PROFILE] : [HOME, RESULTS, GAMES, PROFILE];
+  // the AI tab is shown only to the teacher. Profile is the photo button at the top right of each
+  // screen (components/common/ProfileButton), not a tab.
+  const tabs = isTeacher ? [HOME, RESULTS, SEVA, GAMES, QA] : [HOME, RESULTS, SEVA, GAMES];
   const cols = { 4: ' four', 5: ' five', 6: ' six' }[tabs.length] || '';
   return (
     <>
@@ -38,7 +39,8 @@ export default function BottomNav() {
               <span>{t(tab.label)}</span>
             </button>
           ) : (
-            <NavLink key={tab.to} to={tab.to} end className={({ isActive }) => (isActive ? 'on' : '')}>
+            // only Home needs an exact match; Mansa Seva stays lit on its inner sections (/seva/themes)
+            <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} className={({ isActive }) => (isActive ? 'on' : '')}>
               <Icon name={tab.icon} size={26} />
               <span>{t(tab.label)}</span>
             </NavLink>

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import Icon from '@/components/common/Icon';
+import ProfileButton from '@/components/common/ProfileButton';
 import { useApp } from '@/context/AppContext';
 import CrosswordGame from '@/games/CrosswordGame';
 import { GAME_LIST, GameCards } from '@/games/GameCards';
@@ -66,6 +67,7 @@ export default function GamesPage() {
         <button type="button" className="mg-ibtn" aria-label="My game stats" onClick={() => setSheet('stats')}>
           <Icon name="trophy" size={22} />
         </button>
+        {!current && <ProfileButton />}
       </div>
 
       {!current && <GameCards onPick={(s) => navigate(`/games/${s}`)} info={info} />}

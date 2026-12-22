@@ -144,5 +144,64 @@ service cloud.firestore {
         && request.resource.data.clueLang in ['e', 'h'];
       allow delete: if false;
     }
+
+    // ---------- Mansa Seva (src/seva/sevaRepo.js) ----------
+    // A person's programs (a sankalp of N hours) and the hours they add. Hours done, the
+    // percentage and the end date are never saved: the app works them out from these documents.
+    // As everywhere in this app there is no sign-in, so the rules check the shape of each write
+    // and keep a completed program closed; they cannot check who is writing.
+    function isSevaId(v) { return v is string && v.matches('[a-z0-9]{6,24}'); }
+    function sevaProgram(mobile, program) {
+      return get(/databases/$(database)/documents/seva_program/$(mobile + '_' + program)).data;
+    }
+
+    // seva_program/{mobile}_{id}
+    function validSevaProgram(d, id) {
+      return d.keys().hasOnly(['mobile', 'id', 'name', 'theme', 'start', 'total', 'daily', 'created', 'completedOn', 'updatedAt'])
+        && isMobile(d.mobile)
+        && isSevaId(d.id)
+        && id == d.mobile + '_' + d.id
+        && isText(d.name, 80)
+        && d.theme is string && d.theme.matches('[a-z0-9-]{2,30}')
+        && isDateKey(d.start)
+        && d.total is number && d.total > 0 && d.total <= 100000
+        && d.daily is number && d.daily > 0 && d.daily <= 24
+        && d.created is int
+        && (!('completedOn' in d) || isDateKey(d.completedOn));
+    }
+    match /seva_program/{id} {
+      allow read: if true;
+      allow create: if validSevaProgram(request.resource.data, id);
+      // a completed program never changes; the time it was created never changes
+      allow update: if validSevaProgram(request.resource.data, id)
+        && !('completedOn' in resource.data)
+        && request.resource.data.created == resource.data.created;
+      allow delete: if false;
+    }
+
+    // seva_hours/{mobile}_{id}: hours of seva on one date (several entries a day are allowed)
+    function validSevaHours(d, id) {
+      return d.keys().hasOnly(['mobile', 'id', 'program', 'date', 'hours', 'created', 'updatedAt'])
+        && isMobile(d.mobile)
+        && isSevaId(d.id)
+        && id == d.mobile + '_' + d.id
+        && isSevaId(d.program)
+        && isDateKey(d.date)
+        && d.hours is number && d.hours > 0 && d.hours <= 24
+        && d.created is int;
+    }
+    match /seva_hours/{id} {
+      allow read: if true;
+      // only into a program of the same number that is still running, and not before its start date
+      allow create: if validSevaHours(request.resource.data, id)
+        && exists(/databases/$(database)/documents/seva_program/$(request.resource.data.mobile + '_' + request.resource.data.program))
+        && !('completedOn' in sevaProgram(request.resource.data.mobile, request.resource.data.program))
+        && request.resource.data.date >= sevaProgram(request.resource.data.mobile, request.resource.data.program).start;
+      allow update: if false; // an entry is never edited: remove it and add a new one
+      // a wrong entry can be removed while the program is running; a completed program's hours are final
+      // (removing an entry that was never saved here is allowed: there is nothing to protect)
+      allow delete: if resource == null
+        || !('completedOn' in sevaProgram(resource.data.mobile, resource.data.program));
+    }
   }
 }

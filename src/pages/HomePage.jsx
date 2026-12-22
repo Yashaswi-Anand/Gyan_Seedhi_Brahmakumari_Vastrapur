@@ -4,6 +4,7 @@ import Avatar from '@/components/common/Avatar';
 import Icon from '@/components/common/Icon';
 import InstallAppCard from '@/components/common/InstallAppCard';
 import LanguageSwitch from '@/components/common/LanguageSwitch';
+import ProfileButton from '@/components/common/ProfileButton';
 import Logo from '@/components/common/Logo';
 import PointsSplit from '@/components/common/PointsSplit';
 import MissedDaysCard from '@/components/home/MissedDaysCard';
@@ -67,7 +68,10 @@ export default function HomePage() {
           <Logo size={34} />
           <span>{t('ज्ञान सीढ़ी')}</span>
         </div>
-        <LanguageSwitch />
+        <span className="topright">
+          <LanguageSwitch />
+          <ProfileButton />
+        </span>
       </div>
 
       <InstallAppCard />

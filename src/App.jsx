@@ -6,6 +6,7 @@ import AppShell from '@/layouts/AppShell';
 import GamesPage from '@/pages/GamesPage';
 import HomePage from '@/pages/HomePage';
 import LoginPage from '@/pages/LoginPage';
+import MansaSevaPage from '@/pages/MansaSevaPage';
 import ProfilePage from '@/pages/ProfilePage';
 import QuestionsAdminPage from '@/pages/QuestionsAdminPage';
 import QuizPage from '@/pages/QuizPage';
@@ -43,6 +44,8 @@ export default function App() {
                 <Route path="/rank" element={<RankPage />} />
                 <Route path="/games" element={<GamesPage />} />
                 <Route path="/games/:game" element={<GamesPage />} />
+                <Route path="/seva" element={<MansaSevaPage />} />
+                <Route path="/seva/:tab" element={<MansaSevaPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route
                   path="/questions"

@@ -130,6 +130,17 @@ Questions and student results are stored in **Cloud Firestore** (Firebase projec
 - `npm run seed:questions` copies the original 10 questions into an empty database. It does nothing if questions already exist.
 - If Firestore can't be reached, the app falls back to the built-in questions so the quiz still works.
 
+## Mansa Seva
+
+The **मनसा सेवा** tab (`/seva`) lets a person take a sankalp of mansa seva hours and fill it day by day.
+
+- **Program**: name, start date, total hours and hours per day. The end date is worked out from them (100 hours at 2 a day from 22 Dec ends on 9 Feb; the start date is day 1). The default of 2 hours a day is `DEFAULT_DAILY_HOURS` in `src/seva/logic.js`.
+- **Themes**: ten Brahma Kumaris themes (Shivbaba, Brahma Baba, Farishta, Kalpvriksh, Lotus, Awakened Light, Kalash of Knowledge, World Cycle, World Service, Gyan Seedhi). Each theme is a picture in a gold frame with rounded corners, and it fills with colour from the bottom up as hours are added. The pictures are in `src/assets/seva/`: Brahma Baba's was supplied by the centre, the others are from BK Drive, the picture library of brahmakumaris.com (each one's page is noted in `src/seva/themes.jsx`). To add a theme, put its picture there, add one entry to `SEVA_THEMES` in `src/seva/themes.jsx` and its name to `src/i18n/locales/en.json` and `gu.json`.
+- **Progress**: the picture, the percentage, hours done and left, "Add seva hours", the date-wise history and earlier programs. Reaching the target shows the congratulations screen once; it can be opened again later.
+- **Where it is saved**: on the phone first, then in Firestore (`seva_program`, `seva_hours`), so the same mobile number sees the same seva on any phone. Hours done, the percentage and the end date are never saved; they are worked out from the entries. The sample account stays on the phone.
+- **Rules**: the "Mansa Seva" section of `firestore.rules` must be published (see Firebase below) before real accounts can sync. Until then their seva stays on their own phone and is sent the next time the app opens after the rules are published.
+- **Tests**: `npm run test:seva`. With the Firestore emulator running (`FIRESTORE_EMULATOR=127.0.0.1:8085`) it also tests the rules.
+
 ## Scoring
 
 | Answer | Marks |

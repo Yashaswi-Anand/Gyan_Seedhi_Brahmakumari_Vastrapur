@@ -23,6 +23,22 @@
   stroke-width: 2.4;
 }
 /* the खेल tab is a button (it opens the games sheet) */
+.topright { display: flex; align-items: center; gap: 8px; flex: none; }
+.profbtn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.profbtn .avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--red-soft); transition: box-shadow .15s; }
+.profbtn.on .avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--red); }
+.profbtn:active { transform: scale(.95); }
+.top .brand { min-width: 0; }
+.top .brand span { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 400px) {
+  .top { gap: 8px; }
+  .topright { gap: 4px; }
+  .top .brand { font-size: 16px; gap: 6px; }
+  .top .langseg { gap: 0; }
+  .top .langseg button { padding: 2px 6px; }
+  .profbtn { width: 40px; height: 40px; margin: -2px -2px -2px 0; }
+}
+
 .nav button {
   font-family: inherit;
   cursor: pointer;
