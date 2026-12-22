@@ -22,15 +22,19 @@ export default function BottomNav() {
   // screen (components/common/ProfileButton), not a tab.
   const tabs = isTeacher ? [HOME, RESULTS, SEVA, GAMES, QA] : [HOME, RESULTS, SEVA, GAMES];
   const cols = { 4: ' four', 5: ' five', 6: ' six' }[tabs.length] || '';
+  const gamesOn = pathname.startsWith('/games') || games;
+  // which tab is lit, for the highlight that slides between the tabs (-1 on a screen that is not a tab, like the profile)
+  const lit = tabs.findIndex((tab) => (tab === GAMES ? gamesOn : tab.to === '/' ? pathname === '/' : pathname === tab.to || pathname.startsWith(`${tab.to}/`)));
   return (
     <>
-      <nav className={`nav${cols}`} aria-label={t('मुख्य मेनू')}>
+      <nav className={`nav${cols}${lit < 0 ? ' nopill' : ''}`} aria-label={t('मुख्य मेनू')} style={{ '--n': tabs.length, '--i': Math.max(lit, 0) }}>
+        <span className="nav-pill" aria-hidden="true" />
         {tabs.map((tab) =>
           tab === GAMES ? (
             <button
               key={tab.to}
               type="button"
-              className={pathname.startsWith('/games') || games ? 'on' : ''}
+              className={gamesOn ? 'on' : ''}
               aria-haspopup="dialog"
               aria-expanded={games}
               onClick={() => setGames(true)}
