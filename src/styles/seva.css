@@ -99,7 +99,7 @@
 .ms-theme-art { display: grid; place-items: center; height: 174px; margin-bottom: 4px; }
 .ms-theme b { font-size: 15.5px; color: var(--red-deep); }
 .ms-theme small { font-size: 12px; line-height: 1.35; color: var(--muted); }
-.ms-theme .ck { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--line); border-radius: 50%; background: #fff; color: #fff; }
+.ms-theme .ck { position: absolute; z-index: 2; top: 8px; right: 8px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--line); border-radius: 50%; background: #fff; color: #fff; }
 .ms-theme.on { border-color: var(--red); background: linear-gradient(170deg, #fff 30%, #fdeef1 100%); box-shadow: 0 6px 16px rgba(194, 69, 90, .18); }
 .ms-theme.on .ck { background: var(--red); border-color: var(--red); }
 .ms-theme:active { transform: scale(.98); }
