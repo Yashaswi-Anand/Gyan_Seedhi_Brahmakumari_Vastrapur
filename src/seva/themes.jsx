@@ -47,7 +47,7 @@ export const SEVA_THEMES = [
     about: 'ब्रह्मा बाबा समान सम्पूर्ण और सम्पन्न बनें',
     veil: '#efedfa',
     img: brahmaBabaUrl,
-    box: [250, 383],
+    box: [250, 379],
     from: 'the centre',
   },
   {
