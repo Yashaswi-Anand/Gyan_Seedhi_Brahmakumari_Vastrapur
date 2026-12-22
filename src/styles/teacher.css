@@ -7,6 +7,7 @@
 .nav.four a span,
 .nav.four button span {
   font-size: 13px;
+  font-size: clamp(11px, calc(18.7cqw - 2.6px), 13px); /* fits the tab's width: see the bottom menu in overrides.css */
   white-space: nowrap;
 }
 
@@ -573,6 +574,7 @@
 .nav.five a span,
 .nav.five button span {
   font-size: 12px;
+  font-size: clamp(11px, calc(18.7cqw - 2.6px), 13px); /* fits the tab's width: see the bottom menu in overrides.css */
   white-space: nowrap;
 }
 

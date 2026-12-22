@@ -34,6 +34,15 @@ export default function MansaSevaPage() {
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // the top bar stays in view while the page scrolls; it gets a shadow once something has scrolled under it
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const tab = slug || 'progress';
   if (!TABS.some((x) => x.id === tab)) return <Navigate to="/seva" replace />;
   // the three sections are one screen: the phone's back button leaves the module, it does not walk the tabs
@@ -43,7 +52,7 @@ export default function MansaSevaPage() {
   };
 
   return (
-    <div className="ms">
+    <div className={`ms${scrolled ? ' scrolled' : ''}`}>
       <TopBar title="मनसा सेवा" />
       <div className="ms-body">
         <nav className="ms-rail" aria-label={t('मनसा सेवा')}>

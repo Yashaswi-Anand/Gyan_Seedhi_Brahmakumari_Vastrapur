@@ -76,7 +76,7 @@
 .nav-pill::before {
   content: '';
   position: absolute;
-  inset: 0 5px;
+  inset: 0 2px;
   border: 1px solid var(--line);
   border-radius: 18px;
   background: linear-gradient(180deg, #fff 0%, var(--red-soft) 100%);
@@ -95,8 +95,12 @@
   box-shadow: 0 2px 8px rgba(194, 69, 90, .55);
 }
 .nav.nopill .nav-pill { opacity: 0; }
+/* A tab's name is sized from the tab's own width (cqw), so the longest name ("Mansa Seva") stays inside
+   the highlight on a narrow phone or with five tabs. The same line is on the .four / .five / .six rules
+   in teacher.css and games.css, after their fixed sizes, which older browsers keep using. */
 .nav a,
 .nav button {
+  container-type: inline-size;
   position: relative;
   z-index: 1;
   justify-content: center;

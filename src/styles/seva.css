@@ -1,12 +1,18 @@
 /* Mansa Seva (src/pages/MansaSevaPage.jsx, src/seva): uses the app's own colours (lotus rose on
    white, gold for accents; see :root in global.css), fonts, cards and buttons. */
 .ms { min-height: calc(100vh - 96px); }
+/* the top bar (name, language, profile) stays in view while the page scrolls under it */
+.ms > .top { position: sticky; top: 0; z-index: 4; background: rgba(255, 246, 244, .9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: box-shadow .2s; }
+.ms.scrolled > .top { box-shadow: 0 6px 16px rgba(122, 36, 56, .1); }
 
 /* left rail 20%, content 80%. Little space under it: the app already leaves room above the bottom menu,
    and more would make a short section a few pixels taller than the screen, so the top bar slides up. */
 .ms-body { display: grid; grid-template-columns: 20% minmax(0, 1fr); gap: 10px; align-items: start; padding: 0 12px 4px 8px; }
-.ms-rail { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 4px 14px rgba(122, 36, 56, .05); }
+.ms-rail { position: sticky; top: 76px; /* just under the top bar, which is 62 to 68px high */ display: flex; flex-direction: column; gap: 6px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 4px 14px rgba(122, 36, 56, .05); }
 .ms-rail button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 68px; padding: 8px 2px; border: 0; border-radius: 13px; background: none; color: var(--muted); font: inherit; font-size: 12px; line-height: 1.25; cursor: pointer; overflow-wrap: anywhere; text-align: center; }
+/* a section's name is sized from the button's width, so a long one ("Progress") stays on one line on a narrow phone */
+.ms-rail button { container-type: inline-size; padding: 8px 0; }
+.ms-rail button span { font-size: clamp(9.5px, calc(21cqw + .5px), 12px); }
 .ms-rail button.on { background: var(--red-soft); color: var(--red-deep); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--line); }
 .ms-rail button.on svg { stroke-width: 2.3; }
 .ms-rail button:active { transform: scale(.97); }
