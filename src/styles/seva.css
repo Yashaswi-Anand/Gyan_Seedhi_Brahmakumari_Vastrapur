@@ -31,8 +31,16 @@
 .ms-btn.ghost:active { background: var(--red-soft); }
 .ms-btn.big { min-height: 56px; font-size: 17px; box-shadow: 0 8px 20px rgba(194, 69, 90, .26); }
 .ms-btn.ghost { background: #fff; color: var(--red-deep); border: 1.5px solid var(--line); }
-.ms-link { display: block; width: 100%; min-height: 44px; margin-top: 2px; border: 0; background: none; color: var(--red-deep); font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.ms-link.danger { color: #b3261e; }
+/* under the Program form: "start a new program" and "delete program", side by side */
+.ms-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.ms-acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 92px; padding: 12px 8px; border: 1px solid var(--line); border-radius: 18px; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.3; text-align: center; cursor: pointer; transition: transform .1s, box-shadow .15s; }
+.ms-acts button:active { transform: scale(.97); }
+.ms-acts i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; }
+.ms-acts span { overflow-wrap: anywhere; }
+.ms-acts .new { border-color: #f0dca6; background: linear-gradient(160deg, #fffdf4 0%, #fdf0c8 100%); color: #7a5a14; box-shadow: 0 6px 16px rgba(201, 152, 40, .18); }
+.ms-acts .new i { background: linear-gradient(135deg, #f1c453, #d9992b); box-shadow: 0 4px 10px rgba(201, 152, 40, .4); }
+.ms-acts .del { border-color: #f3c9c5; background: linear-gradient(160deg, #fff8f7 0%, #fde3e0 100%); color: #a3231c; box-shadow: 0 6px 16px rgba(179, 38, 30, .12); }
+.ms-acts .del i { background: linear-gradient(135deg, #e5665c, #b3261e); box-shadow: 0 4px 10px rgba(179, 38, 30, .32); }
 .ms-mini { flex: none; min-height: 36px; padding: 4px 10px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--red-soft); color: var(--red-deep); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 
 /* the staircase (src/seva/SevaStair.jsx): a gold frame, and inside it the soul's climb to Paramdham: a sky
@@ -65,7 +73,8 @@
 .ms-stair-baba > i::after { content: ''; position: absolute; left: calc(50% - .05em); top: -2.6em; width: .1em; height: 6.3em; border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 50%, rgba(255, 255, 255, 0)); }
 /* thin cloud in front of the foot of the stairs */
 .ms-stair-mist { left: -12%; right: -12%; bottom: -1.2em; height: 6.5em; pointer-events: none; background: radial-gradient(ellipse 26% 58% at 46% 88%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 72%), radial-gradient(ellipse 32% 66% at 72% 100%, rgba(226, 222, 255, .5), rgba(226, 222, 255, 0) 72%), radial-gradient(ellipse 24% 52% at 94% 84%, rgba(255, 232, 214, .42), rgba(255, 232, 214, 0) 72%); }
-.ms-stair-cam { position: absolute; left: 42%; top: 58%; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(-22deg) rotateY(32deg); }
+/* --rx and --ry are how far a finger has turned the scene (SevaStair.jsx) */
+.ms-stair-cam { position: absolute; left: 42%; top: 58%; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(calc(-22deg + var(--rx, 0deg))) rotateY(calc(32deg + var(--ry, 0deg))); }
 .ms-stair-run, .ms-st, .ms-stair-soul { position: absolute; left: 0; top: 0; display: block; transform-style: preserve-3d; }
 /* the view follows the soul up the stairs */
 .ms-stair-run, .ms-stair-soul { transition: transform var(--ms-move, 1s) cubic-bezier(.35, .1, .25, 1); }
@@ -99,6 +108,27 @@
 .ms-stair-soul > span::after { content: ''; position: absolute; left: -.9em; right: -.9em; top: calc(50% - .04em); height: .08em; border-radius: 50%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 50%, rgba(255, 255, 255, 0)); }
 /* a short line in the corner: "5 / 20 steps" */
 .ms-stair-cap { position: absolute; left: .7em; top: .7em; padding: .2em .75em; border: 1px solid rgba(255, 226, 150, .55); border-radius: 999px; background: rgba(24, 16, 58, .55); color: #ffeab0; font-size: max(11px, .95em); font-weight: 700; line-height: 1.4; }
+/* turning with a finger: sideways in the page (up and down still scrolls the page), every way on the whole screen */
+.ms-stair.turn .ms-stair-in { cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.ms-stair.turn .ms-stair-in:active { cursor: grabbing; }
+.ms-stair.screen .ms-stair-in { touch-action: none; }
+/* round glass buttons on the scene: "whole screen" in its corner, "close" on the whole screen */
+.ms-stair-btn { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid rgba(255, 226, 150, .55); border-radius: 50%; background: rgba(24, 16, 58, .55); color: #ffeab0; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ms-stair-btn:active { transform: scale(.94); background: rgba(24, 16, 58, .8); }
+.ms-stair-in > .ms-stair-btn { position: absolute; right: .6em; bottom: .6em; }
+/* the staircase on the whole screen (SevaStairScreen) */
+.ms-stair-screen { position: fixed; inset: 0; z-index: 70; background: #0b173f; animation: ms-fade .25s ease-out; }
+.ms-stair.screen { width: 100%; height: 100%; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.ms-stair.screen .ms-stair-in { height: 100%; border-radius: 0; }
+.ms-stair-head { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 14px 28px; background: linear-gradient(180deg, rgba(12, 10, 40, .6), rgba(12, 10, 40, 0)); pointer-events: none; }
+.ms-stair-head > div { min-width: 0; }
+.ms-stair-head b { display: block; font-size: 19px; line-height: 1.3; color: #fff; overflow-wrap: anywhere; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
+.ms-stair-head span { display: block; margin-top: 2px; font-size: 14px; font-weight: 700; color: #ffeab0; }
+.ms-stair-head .ms-stair-btn { flex: none; width: 44px; height: 44px; pointer-events: auto; }
+.ms-stair-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 28px 14px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(8, 14, 44, .7), rgba(8, 14, 44, 0)); pointer-events: none; }
+.ms-stair-foot span { font-size: 14px; color: rgba(255, 255, 255, .85); }
+.ms-stair-foot button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border: 1px solid rgba(255, 226, 150, .55); border-radius: 999px; background: rgba(24, 16, 58, .6); color: #ffeab0; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; pointer-events: auto; }
+.ms-stair-foot button:active { transform: scale(.96); }
 /* alive: the scene sways a little, the stars twinkle, the lights breathe, and the step being filled glows */
 .ms-stair.live .ms-stair-cam { animation: ms-stair-sway 8s ease-in-out infinite alternate; }
 .ms-stair.live .ms-stair-soul > span { animation: ms-stair-soul 2.4s ease-in-out infinite; }
@@ -109,7 +139,7 @@
 .ms-stair.live .ms-stair-stars::after { animation: ms-stair-twinkle 4.6s ease-in-out -2s infinite; }
 .ms-stair.live .ms-stair-mist { animation: ms-stair-mist 16s ease-in-out infinite alternate; }
 .ms-stair.live .ms-st.next .ms-st-top { animation: ms-stair-next 1.8s ease-in-out infinite; }
-@keyframes ms-stair-sway { from { transform: rotateX(-20deg) rotateY(27deg); } to { transform: rotateX(-24deg) rotateY(37deg); } }
+@keyframes ms-stair-sway { from { transform: rotateX(calc(-20deg + var(--rx, 0deg))) rotateY(calc(27deg + var(--ry, 0deg))); } to { transform: rotateX(calc(-24deg + var(--rx, 0deg))) rotateY(calc(37deg + var(--ry, 0deg))); } }
 @keyframes ms-stair-soul { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-.45em) scale(1.08); } }
 @keyframes ms-stair-rays { to { transform: rotate(360deg); } }
 @keyframes ms-stair-baba { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
@@ -128,14 +158,21 @@
 .ms-hero .ms-btn + .ms-btn { margin-top: 8px; }
 .ms-donemsg { margin: 0 0 10px; font-size: 16px !important; font-weight: 700; color: #7a5a14 !important; }
 
+/* the program's numbers: a card each, with its own colour (--c), a tint of it (--tint) and an icon */
 .ms-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-.ms-stats > div { min-width: 0; padding: 10px 10px 9px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
-.ms-stats span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.3; }
-.ms-stats b { display: block; margin-top: 2px; font-size: 20px; line-height: 1.25; color: var(--red-deep); overflow-wrap: anywhere; }
+.ms-stats > div { --c: var(--red-deep); --tint: #fde9ec; --edge: var(--line); position: relative; min-width: 0; overflow: hidden; padding: 11px 10px 10px 13px; border: 1px solid var(--edge); border-radius: 16px; background: linear-gradient(150deg, #fff 35%, var(--tint) 100%); box-shadow: 0 4px 12px rgba(122, 36, 56, .06); }
+.ms-stats > div::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3.5px; border-radius: 0 4px 4px 0; background: var(--c); }
+.ms-stats > div > i { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--tint); color: var(--c); box-shadow: inset 0 0 0 1px var(--edge); }
+.ms-stats span { display: block; min-height: 30px; padding-right: 32px; font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.25; }
+.ms-stats b { display: block; margin-top: 2px; font-size: 21px; line-height: 1.25; color: var(--c); overflow-wrap: anywhere; }
 .ms-stats b.d { font-size: 14.5px; }
 .ms-stats small { font-size: 12.5px; font-weight: 600; color: var(--muted); }
-.ms-stats .good { background: #f1f9f3; border-color: #cfe8d6; }
-.ms-stats .good b { color: var(--good); }
+.ms-stats .gold { --c: #946a0c; --tint: #fdf1cb; --edge: #f0dca6; }
+.ms-stats .good { --c: var(--good); --tint: #e3f4e8; --edge: #cfe8d6; }
+.ms-stats .violet { --c: #5e45a8; --tint: #ece6fb; --edge: #d9cff3; }
+.ms-stats .blue { --c: #2a639f; --tint: #e3effb; --edge: #cbdff3; }
+.ms-bar { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: rgba(122, 36, 56, .12); overflow: hidden; }
+.ms-bar > em { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f1c453, var(--red)); transition: width .6s ease-out; }
 
 /* date-wise history */
 .ms-hist, .ms-old { list-style: none; margin: 0; padding: 0; }
@@ -213,7 +250,7 @@
   .ms-pct b { font-size: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ms-sheet, .ms-sheet > form, .ms-cele, .ms-cele-card { animation: none; transition: none; }
+  .ms-sheet, .ms-sheet > form, .ms-cele, .ms-cele-card, .ms-stair-screen { animation: none; transition: none; }
   .ms-stair.live .ms-stair-cam, .ms-stair.live .ms-stair-soul > span, .ms-stair.live .ms-stair-sky *, .ms-stair.live .ms-stair-sky *::before, .ms-stair.live .ms-stair-sky *::after, .ms-stair.live .ms-stair-mist, .ms-stair.live .ms-st.next .ms-st-top { animation: none; }
   .ms-stair-run, .ms-stair-soul, .ms-stair-sky > i, .ms-stair-baba, .ms-st > i::before, .ms-st-side b { transition: none; }
   .ms-petals span { animation: none; top: auto; bottom: calc(var(--sway) * 6px + 14px); }

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import DateField from '@/components/common/DateField';
+import Icon from '@/components/common/Icon';
 import { useLang } from '@/context/LanguageContext';
 import { formatDateKey } from '@/utils/date';
 import { DEFAULT_DAILY_HOURS, expectedEndDate, formatHours, isDateKey, NAME_MAX, parseHours, programDays } from './logic';
@@ -148,14 +149,16 @@ export default function ProgramView({ seva, onGo, toast }) {
       </form>
 
       {editing && (
-        <button type="button" className="ms-link" onClick={() => setAskNew(true)}>
-          {t('नया कार्यक्रम शुरू करें')}
-        </button>
-      )}
-      {editing && (
-        <button type="button" className="ms-link danger" onClick={() => setAskDelete(true)}>
-          {t('कार्यक्रम हटाएँ')}
-        </button>
+        <div className="ms-acts">
+          <button type="button" className="new" onClick={() => setAskNew(true)}>
+            <i><Icon name="plus" size={20} /></i>
+            <span>{t('नया कार्यक्रम शुरू करें')}</span>
+          </button>
+          <button type="button" className="del" onClick={() => setAskDelete(true)}>
+            <i><Icon name="trash" size={19} /></i>
+            <span>{t('कार्यक्रम हटाएँ')}</span>
+          </button>
+        </div>
       )}
       {askDelete && (
         <ConfirmDialog

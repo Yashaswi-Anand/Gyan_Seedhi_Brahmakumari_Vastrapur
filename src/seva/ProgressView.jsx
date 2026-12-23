@@ -8,7 +8,7 @@ import { useLang } from '@/context/LanguageContext';
 import { formatDateKey } from '@/utils/date';
 import Celebration from './Celebration';
 import { formatHours, formatPercent, stairOf } from './logic';
-import { SevaStair } from './SevaStair';
+import { SevaStair, SevaStairScreen } from './SevaStair';
 
 /** Messages for the checks in logic.checkEntry. */
 const ENTRY_ERRORS = {
@@ -118,6 +118,7 @@ export default function ProgressView({ seva, onGo, toast }) {
   const [adding, setAdding] = useState(false);
   const [celebrate, setCelebrate] = useState(null); // { program, hours }
   const [removing, setRemoving] = useState(null); // entry
+  const [wide, setWide] = useState(false); // the staircase on the whole screen
 
   if (!program) {
     return (
@@ -149,7 +150,7 @@ export default function ProgressView({ seva, onGo, toast }) {
           aria-valuenow={Math.round(progress.percent)}
           aria-label={t('प्रगति')}
         >
-          <SevaStair {...stair} size={300} live label={stepsLine} caption={stepsLine} />
+          <SevaStair {...stair} size={300} live turn label={stepsLine} caption={stepsLine} onExpand={() => setWide(true)} expandLabel={t('पूरी स्क्रीन पर देखें')} />
           <div className="ms-pct">
             <b>{pct}%</b>
             <span>
@@ -175,45 +176,54 @@ export default function ProgressView({ seva, onGo, toast }) {
       </section>
 
       <section className="ms-stats" aria-label={t('कार्यक्रम का विवरण')}>
-        <div>
+        <div className="gold">
+          <i><Icon name="target" size={17} /></i>
           <span>{t('कुल लक्ष्य')}</span>
           <b>
             {formatHours(progress.total)} <small>{t('घंटे')}</small>
           </b>
         </div>
         <div className="good">
+          <i><Icon name="check" size={17} /></i>
           <span>{t('पूरे हुए')}</span>
           <b>
             {formatHours(progress.done)} <small>{t('घंटे')}</small>
           </b>
         </div>
-        <div>
+        <div className="violet">
+          <i><Icon name="clock" size={17} /></i>
           <span>{t('बाकी')}</span>
           <b>
             {formatHours(progress.remaining)} <small>{t('घंटे')}</small>
           </b>
         </div>
         <div>
+          <i><Icon name="ring" size={17} /></i>
           <span>{t('पूरा हुआ')}</span>
           <b>{pct}%</b>
+          <em className="ms-bar"><em style={{ width: `${Math.min(100, progress.percent)}%` }} /></em>
         </div>
-        <div>
+        <div className="blue">
+          <i><Icon name="calendar" size={17} /></i>
           <span>{t('शुरू')}</span>
           <b className="d">{formatDateKey(program.start, cal)}</b>
         </div>
-        <div>
+        <div className="blue">
+          <i><Icon name="flag" size={17} /></i>
           <span>{done ? t('पूरा होने की तारीख़') : t('अनुमानित समाप्ति')}</span>
           <b className="d">{formatDateKey(done && program.completedOn ? program.completedOn : progress.end, cal)}</b>
         </div>
         {!done && (
           <>
-            <div>
+            <div className="gold">
+              <i><Icon name="sun" size={17} /></i>
               <span>{t('आज के घंटे')}</span>
               <b>
                 {formatHours(progress.today)} <small>/ {formatHours(program.daily)}</small>
               </b>
             </div>
-            <div>
+            <div className="violet">
+              <i><Icon name="calendar" size={17} /></i>
               <span>{t('बचे हुए दिन')}</span>
               <b>{progress.daysLeft}</b>
             </div>
@@ -301,6 +311,7 @@ export default function ProgressView({ seva, onGo, toast }) {
           }}
         />
       )}
+      {wide && <SevaStairScreen stair={stair} title={program.name} caption={stepsLine} onClose={() => setWide(false)} />}
       {celebrate && <Celebration program={celebrate.program} hours={celebrate.hours} onClose={() => setCelebrate(null)} />}
     </>
   );

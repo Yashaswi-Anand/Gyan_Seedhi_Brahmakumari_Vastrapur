@@ -652,5 +652,8 @@
   "कार्यक्रम हटाएँ": "Delete program",
   "यह कार्यक्रम हटाएँ?": "Delete this program?",
   "कार्यक्रम और इसमें जोड़े गए सभी घंटे हट जाएँगे। यह वापस नहीं आएगा।": "The program and all hours added to it will be deleted. This cannot be undone.",
-  "कार्यक्रम हटा दिया गया": "Program deleted"
+  "कार्यक्रम हटा दिया गया": "Program deleted",
+  "पूरी स्क्रीन पर देखें": "View on full screen",
+  "उँगली से घुमाकर देखें": "Turn it with your finger",
+  "सीधा करें": "Reset view"
 }
