@@ -1,9 +1,13 @@
-/* Mansa Seva's staircase: a 3D flight of steps that fills with gold as seva hours are added.
+/* Mansa Seva's staircase: the soul's climb to Paramdham, a 3D flight of steps that fills with gold
+   as seva hours are added.
 
    There is one step for each day of the program, and a day's hours fill one step (logic.stairOf).
-   A point of light stands on the last full step and climbs as steps fill; the stairs end at a
-   landing with a bigger light above it. A long program has far more steps than fit on a phone, so
-   only the steps near the light are drawn and the view follows it up.
+   The soul, a point of light, stands on the last full step and climbs as steps fill. Behind the
+   stairs is the sky it climbs through: the earth below, the stars, and above them the golden-red
+   light of Paramdham with Shiv Baba, the Supreme Soul, whose light falls on the soul. As steps
+   fill, the earth sinks and Paramdham and Shiv Baba grow nearer (--p, 0 to 1, is how far the soul
+   has come). The stairs end at a landing just below Shiv Baba. A long program has far more steps
+   than fit on a phone, so only the steps near the soul are drawn and the view follows it up.
 
    It is real CSS 3D: every step is a box with three faces we can see (top, front and near side),
    placed in a scene that is turned a little so the faces show. Sizes are in em, and 1em is a
@@ -18,7 +22,9 @@ const TILT = -22;
 const TURN = 32;
 /* steps drawn below and above the light */
 const BELOW = 4;
-const ABOVE = 6;
+const ABOVE = 5;
+/* the steps ahead fade into Shiv Baba's light: how clear the 1st, 2nd... step above the soul is */
+const AHEAD = [1, 1, 0.8, 0.52, 0.28, 0.12];
 /* a jump of more steps than this is shown at once, not climbed */
 const FAR = 24;
 
@@ -78,8 +84,9 @@ export function SevaStair({ steps = 1, full = 0, part = 0, size = 264, live = fa
   const far = Math.abs(now - from);
   const seconds = clamp(0.7 + far * 0.16, 0.7, 2.2);
 
-  // a short staircase is shown whole; on a long one the view follows the light
-  const eye = total <= 6 ? total / 2 + 0.3 : clamp(stand + 0.4, 2.2, total - 2);
+  // the view follows the soul; a short staircase is shown whole once the soul is on its way
+  const mid = total / 2 + 0.3;
+  const eye = total <= 6 ? clamp(stand + 0.4, Math.min(2.2, mid), mid) : clamp(stand + 0.4, 2.2, total - 2);
 
   const lo = Math.max(0, Math.floor(Math.min(now, from)) - BELOW);
   const hi = Math.min(total - 1, Math.ceil(Math.max(now, from)) + ABOVE);
@@ -93,9 +100,18 @@ export function SevaStair({ steps = 1, full = 0, part = 0, size = 264, live = fa
       role={label ? 'img' : undefined}
       aria-label={label || undefined}
       aria-hidden={label ? undefined : true}
-      style={{ maxWidth: size, fontSize: `${width / 20}px`, '--ms-move': `${seconds}s` }}
+      style={{ maxWidth: size, fontSize: `${width / 20}px`, '--ms-move': `${seconds}s`, '--p': (now / total).toFixed(3) }}
     >
       <span className="ms-stair-in">
+        <span className="ms-stair-sky">
+          <i className="ms-stair-stars" />
+          <i className="ms-stair-earth" />
+          <i className="ms-stair-dham" />
+          <i className="ms-stair-beam" />
+          <span className="ms-stair-baba">
+            <i />
+          </span>
+        </span>
         <span className="ms-stair-cam">
           <span className="ms-stair-run" style={{ transform: at(-eye * RUN, eye * RISE) }}>
             {lo === 0 && (
@@ -108,11 +124,13 @@ export function SevaStair({ steps = 1, full = 0, part = 0, size = 264, live = fa
               const fill = clamp(now - i, 0, 1);
               // steps fill one after another, in the order they are climbed
               const wait = clamp(i - from, 0, far) * (seconds / Math.max(far, 1)) * 0.8;
+              // the last steps of all stay clear: there the stairs reach the landing
+              const clear = total - i <= 2 ? 1 : AHEAD[clamp(i - stand, 0, AHEAD.length - 1)];
               return (
                 <span
                   key={i}
                   className={`ms-st${fill >= 1 ? ' full' : ''}${i === stand && now < total ? ' next' : ''}`}
-                  style={{ transform: at(i * RUN, -(i + 1) * RISE), '--f': fill, '--on': fill > 0 ? 1 : 0, '--wait': `${wait.toFixed(2)}s` }}
+                  style={{ transform: at(i * RUN, -(i + 1) * RISE), '--f': fill, '--on': fill > 0 ? 1 : 0, '--clear': clear, '--wait': `${wait.toFixed(2)}s` }}
                 >
                   <i className="ms-st-top" />
                   <i className="ms-st-front" />
@@ -123,15 +141,10 @@ export function SevaStair({ steps = 1, full = 0, part = 0, size = 264, live = fa
               );
             })}
             {hi === total - 1 && (
-              <>
-                <span className="ms-st landing" style={{ transform: at(total * RUN, -total * RISE) }}>
-                  <i className="ms-st-top" />
-                  <i className="ms-st-side" />
-                </span>
-                <span className="ms-stair-goal" style={{ transform: `${at((total + 1.2) * RUN, -total * RISE - 3.6)} ${FACING}` }}>
-                  <span />
-                </span>
-              </>
+              <span className="ms-st landing" style={{ transform: at(total * RUN, -total * RISE) }}>
+                <i className="ms-st-top" />
+                <i className="ms-st-side" />
+              </span>
             )}
             {/* on the last full step; on the landing once every step is full */}
             <span className="ms-stair-soul" style={{ transform: `${at((now >= total ? total + 0.6 : stand - 0.5) * RUN, -stand * RISE - 1.5)} ${FACING}` }}>
@@ -139,6 +152,7 @@ export function SevaStair({ steps = 1, full = 0, part = 0, size = 264, live = fa
             </span>
           </span>
         </span>
+        <i className="ms-stair-mist" />
         {caption && <span className="ms-stair-cap">{caption}</span>}
       </span>
     </span>
