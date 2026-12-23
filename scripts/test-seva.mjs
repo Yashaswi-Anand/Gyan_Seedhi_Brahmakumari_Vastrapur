@@ -31,7 +31,7 @@ const rand = () => 0.5;
 function start(total = '100', daily = '2') {
   const res = S.checkProgram({ name: 'World peace', start: TODAY, total, daily });
   assert.ok(res.ok);
-  return S.withNewProgram(S.emptySeva(), res.value, 'shivbaba', clock(), rand);
+  return S.withNewProgram(S.emptySeva(), res.value, clock(), rand);
 }
 /** Adds hours the way the app does: check, then save. */
 function add(state, programId, date, hours, today = TODAY) {
@@ -58,6 +58,19 @@ await test('the end date follows the start date, the total hours and the daily h
   assert.equal(S.expectedEndDate('2026-12-22', 100, 1), '2027-03-31');
   assert.equal(S.expectedEndDate('2026-12-22', 100, 2.5), '2027-01-30');
   assert.equal(S.expectedEndDate('2028-02-28', 4, 2), '2028-02-29'); // leap year
+});
+
+await test('the staircase: a step for each day, and a day\'s hours fill one step', () => {
+  const p = { total: 100, daily: 2 };
+  assert.deepEqual(S.stairOf(p, 0), { steps: 50, full: 0, part: 0 });
+  assert.deepEqual(S.stairOf(p, 2), { steps: 50, full: 1, part: 0 });
+  assert.deepEqual(S.stairOf(p, 3), { steps: 50, full: 1, part: 0.5 });
+  assert.deepEqual(S.stairOf(p, 100), { steps: 50, full: 50, part: 0 });
+  assert.deepEqual(S.stairOf(p, 250), { steps: 50, full: 50, part: 0 }); // never above the top
+  assert.deepEqual(S.stairOf({ total: 20, daily: 1 }, 5), { steps: 20, full: 5, part: 0 });
+  // 5 hours at 2 a day: three steps, and the last one holds only 1 hour
+  assert.deepEqual(S.stairOf({ total: 5, daily: 2 }, 4.5), { steps: 3, full: 2, part: 0.5 });
+  assert.deepEqual(S.stairOf({ total: 0.3, daily: 0.1 }, 0.2), { steps: 3, full: 2, part: 0 });
 });
 
 console.log('\nMansa Seva: hours typed by the person');
@@ -197,7 +210,7 @@ await test('removing a wrong entry brings the hours back; a completed program ke
   assert.equal(view(after, program.id).done, 10);
 });
 
-console.log('\nMansa Seva: programs and themes');
+console.log('\nMansa Seva: programs');
 
 await test('changing a running program: target must stay above the hours done, start not after an entry', () => {
   let { state, program } = start();
@@ -212,20 +225,10 @@ await test('changing a running program: target must stay above the hours done, s
   assert.deepEqual([v.total, v.done, v.percent, v.end], [50, 6, 12, '2026-12-29']);
 });
 
-await test('the theme goes on the running program; after completion it is kept for the next program', () => {
-  let { state, program } = start('2', '2');
-  state = S.withTheme(state, 'angel', clock());
-  assert.equal(state.programs[program.id].theme, 'angel');
-  state = add(state, program.id, TODAY, '2').state; // completed
-  state = S.withTheme(state, 'shivbaba', clock());
-  assert.equal(state.programs[program.id].theme, 'angel');
-  assert.equal(state.theme, 'shivbaba');
-});
-
 await test('a new program becomes the active one; the earlier one stays in the list', () => {
   const first = start();
   const v = S.checkProgram({ name: 'Second', start: TODAY, total: '20', daily: '1' }).value;
-  const second = S.withNewProgram(first.state, v, 'kamal', clock(), rand);
+  const second = S.withNewProgram(first.state, v, clock(), rand);
   assert.equal(S.activeProgram(second.state).id, second.program.id);
   assert.deepEqual(S.programList(second.state).map((p) => p.name), ['Second', 'World peace']);
   assert.notEqual(second.program.id, first.program.id);
@@ -404,7 +407,7 @@ if (!emu) {
   await test("the app's order of sending passes the rules: program, last hours, then completion", async () => {
     const M3 = '9876500013';
     // what the phone holds after the hours that complete a 2-hour program, nothing sent yet
-    const made = S.withNewProgram(S.emptySeva(), { name: 'Short', start: TODAY, total: 2, daily: 2 }, 'kamal', clock(), rand);
+    const made = S.withNewProgram(S.emptySeva(), { name: 'Short', start: TODAY, total: 2, daily: 2 }, clock(), rand);
     const out = S.withEntry(made.state, made.program.id, { date: TODAY, hours: 2 }, TODAY, clock(), rand);
     assert.equal(out.completedNow, true);
     for (const step of S.sendOrder(out.state)) {

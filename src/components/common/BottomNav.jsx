@@ -43,7 +43,7 @@ export default function BottomNav() {
               <span>{t(tab.label)}</span>
             </button>
           ) : (
-            // only Home needs an exact match; Mansa Seva stays lit on its inner sections (/seva/themes)
+            // only Home needs an exact match; Mansa Seva stays lit on its inner sections (/seva/program)
             <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} className={({ isActive }) => (isActive ? 'on' : '')}>
               <Icon name={tab.icon} size={26} />
               <span>{t(tab.label)}</span>

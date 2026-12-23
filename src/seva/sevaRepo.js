@@ -3,11 +3,12 @@
    module opens at once and works offline, and is then written to Firestore, so the same mobile
    number sees the same seva on any phone.
    Firestore collections (rules in /firestore.rules, section "Mansa Seva"):
-     seva_program/{mobile}_{id}   one program: name, theme, start date, target hours, daily hours,
-                                  and the date it was completed
+     seva_program/{mobile}_{id}   one program: name, start date, target hours, daily hours, and
+                                  the date it was completed (and `theme`, a fixed value the rules
+                                  still ask for; see PROGRAM_THEME in logic.js)
      seva_hours/{mobile}_{id}     one entry: program, date, hours
    Hours done, hours left, the percentage and the end date are never saved: they are worked out
-   from these documents (logic.js). The themes are a list in the app (themes.jsx). */
+   from these documents (logic.js). */
 import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { DEMO_ACCOUNT } from '@/constants/config';
 import { db } from '@/services/firebase';

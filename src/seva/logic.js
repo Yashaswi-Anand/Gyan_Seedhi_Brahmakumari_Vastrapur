@@ -61,7 +61,7 @@ export function expectedEndDate(start, total, daily) {
 /* ---------- reading the saved data ---------- */
 
 /** An empty set of a person's seva data. */
-export const emptySeva = () => ({ programs: {}, hours: {}, theme: null, dirty: {} });
+export const emptySeva = () => ({ programs: {}, hours: {}, dirty: {} });
 
 /** The program shown on the Progress tab: the newest one. */
 export function activeProgram(state) {
@@ -107,6 +107,23 @@ export function progressOf(program, entries, today) {
     today: hoursOn(entries, today),
     daysLeft: Math.max(0, daysBetween(today, end) + 1),
   };
+}
+
+/**
+ * The staircase on the Progress tab: one step for each day of the program, and a day's hours fill
+ * one step (100 hours at 2 a day = 50 steps; 3 hours done = 1 full step and half of the next).
+ * Returns { steps, full, part }: how many steps there are, how many are full, and how much of the
+ * next one is filled (0 to 1). The last step is smaller when the hours do not divide evenly.
+ */
+export function stairOf(program, doneHours) {
+  const steps = programDays(program.total, program.daily);
+  const total = cents(program.total);
+  const daily = cents(program.daily);
+  const done = Math.max(0, Math.min(cents(doneHours), total));
+  if (done >= total) return { steps, full: steps, part: 0 };
+  const full = Math.floor(done / daily);
+  const room = Math.min(daily, total - full * daily);
+  return { steps, full, part: (done - full * daily) / room };
 }
 
 /** Date-wise history: [{ date, total, items: [entry] }], newest date first. */
@@ -186,23 +203,16 @@ export function newId(now = Date.now(), rand = Math.random) {
 
 const touch = (state, key, stamp) => ({ ...state.dirty, [key]: stamp });
 
-/** Remembers the chosen theme, and puts it on the active program while that is still running. */
-export function withTheme(state, themeId, stamp = Date.now()) {
-  const p = activeProgram(state);
-  if (!p || p.completedOn || p.theme === themeId) return { ...state, theme: themeId };
-  return {
-    ...state,
-    theme: themeId,
-    programs: { ...state.programs, [p.id]: { ...p, theme: themeId } },
-    dirty: touch(state, `p:${p.id}`, stamp),
-  };
-}
+/* People could once choose a picture ("theme") for a program. Now every program shows the same
+   picture, but Firestore's rules still ask each program for a `theme`, so this fixed value is
+   saved there. Programs made earlier keep the value they have; the app no longer reads it. */
+const PROGRAM_THEME = 'shivbaba';
 
 /** Adds a new program (checked values from checkProgram) and makes it the active one. */
-export function withNewProgram(state, value, themeId, now = Date.now(), rand = Math.random) {
+export function withNewProgram(state, value, now = Date.now(), rand = Math.random) {
   const id = newId(now, rand);
   const newest = Object.values(state.programs).reduce((m, p) => Math.max(m, p.created), 0);
-  const program = { id, ...value, theme: themeId, created: Math.max(now, newest + 1), completedOn: null };
+  const program = { id, ...value, theme: PROGRAM_THEME, created: Math.max(now, newest + 1), completedOn: null };
   return { state: { ...state, programs: { ...state.programs, [id]: program }, dirty: touch(state, `p:${id}`, now) }, program };
 }
 

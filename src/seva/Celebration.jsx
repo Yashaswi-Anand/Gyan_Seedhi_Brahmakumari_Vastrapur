@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { useLang } from '@/context/LanguageContext';
 import { formatDateKey } from '@/utils/date';
-import { formatHours } from './logic';
-import { ThemeArt, themeOf } from './themes';
+import { formatHours, stairOf } from './logic';
+import { SevaStair } from './SevaStair';
 
 const FLOWERS = ['🌸', '🌺', '🌼', '🌸', '💮', '🌷'];
 /* 24 flowers with fixed places and speeds (no random numbers, so nothing jumps when React redraws) */
@@ -20,7 +20,6 @@ const PETALS = Array.from({ length: 24 }, (_, i) => ({
 export default function Celebration({ program, hours, onClose }) {
   const { t, cal } = useLang();
   const btn = useRef(null);
-  const theme = themeOf(program.theme);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -49,7 +48,7 @@ export default function Celebration({ program, hours, onClose }) {
       </div>
       <div className="ms-cele-card">
         <div className="ms-cele-art">
-          <ThemeArt theme={theme.id} percent={100} size={150} live label={t(theme.name)} />
+          <SevaStair {...stairOf(program, program.total)} size={190} live />
         </div>
         <h2>🌸 {t('बधाई हो!')} 🌸</h2>
         <p className="ms-cele-msg">{t('आपने अपना मनसा सेवा संकल्प सफलतापूर्वक पूरा किया!')}</p>
@@ -57,10 +56,6 @@ export default function Celebration({ program, hours, onClose }) {
           <div>
             <dt>{t('कार्यक्रम')}</dt>
             <dd>{program.name}</dd>
-          </div>
-          <div>
-            <dt>{t('थीम')}</dt>
-            <dd>{t(theme.name)}</dd>
           </div>
           <div>
             <dt>{t('पूरे हुए')}</dt>

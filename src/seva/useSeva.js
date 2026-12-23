@@ -16,10 +16,8 @@ import {
   withNewProgram,
   withoutEntry,
   withProgramChange,
-  withTheme,
 } from './logic';
 import { fetchRemote, flush, loadLocal, saveLocal } from './sevaRepo';
-import { DEFAULT_THEME, themeOf } from './themes';
 
 export function useSeva(mobile) {
   const [state, setState] = useState(() => loadLocal(mobile));
@@ -101,14 +99,10 @@ export function useSeva(mobile) {
       progress: program ? progressOf(program, entries, today) : null,
       history: historyOf(entries),
       earlier,
-      // the theme of the running program; otherwise the one chosen for the next program
-      themeId: themeOf(program && !program.completedOn ? program.theme : state.theme || (program && program.theme)).id,
     };
   }, [state]);
 
   /* ---------- actions (each works on the newest saved state) ---------- */
-
-  const selectTheme = useCallback((id) => commit(withTheme(ref.current, themeOf(id).id)), [commit]);
 
   /**
    * Saves the Program form: changes the running program, or starts a new one when there is none,
@@ -125,8 +119,7 @@ export function useSeva(mobile) {
         commit(withProgramChange(cur, editing.id, res.value));
         return { ok: true, created: false };
       }
-      const theme = themeOf(cur.theme || (active && active.theme) || DEFAULT_THEME).id;
-      commit(withNewProgram(cur, res.value, theme).state);
+      commit(withNewProgram(cur, res.value).state);
       return { ok: true, created: true };
     },
     [commit],
@@ -149,5 +142,5 @@ export function useSeva(mobile) {
 
   const removeEntry = useCallback((id) => commit(withoutEntry(ref.current, id)), [commit]);
 
-  return { ...view, synced, selectTheme, saveProgram, addHours, removeEntry };
+  return { ...view, synced, saveProgram, addHours, removeEntry };
 }

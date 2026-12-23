@@ -1,4 +1,4 @@
-/* Mansa Seva > Progress: the program's picture filling up, its numbers, "Add seva hours",
+/* Mansa Seva > Progress: the program's staircase filling up, its numbers, "Add seva hours",
    the date-wise history and the earlier programs. */
 import { useEffect, useRef, useState } from 'react';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
@@ -7,8 +7,8 @@ import Icon from '@/components/common/Icon';
 import { useLang } from '@/context/LanguageContext';
 import { formatDateKey } from '@/utils/date';
 import Celebration from './Celebration';
-import { formatHours, formatPercent } from './logic';
-import { ThemeArt, themeOf } from './themes';
+import { formatHours, formatPercent, stairOf } from './logic';
+import { SevaStair } from './SevaStair';
 
 /** Messages for the checks in logic.checkEntry. */
 const ENTRY_ERRORS = {
@@ -122,9 +122,9 @@ export default function ProgressView({ seva, onGo, toast }) {
   if (!program) {
     return (
       <div className="ms-card ms-empty">
-        <ThemeArt theme={seva.themeId} percent={35} size={132} label="" />
+        <SevaStair steps={7} full={2} part={0.5} size={150} />
         <h2>{t('अपना मनसा सेवा संकल्प शुरू करें')}</h2>
-        <p>{t('कार्यक्रम बनाएँ, थीम चुनें और रोज़ के घंटे जोड़ते जाएँ।')}</p>
+        <p>{t('कार्यक्रम बनाएँ और रोज़ के घंटे जोड़ते जाएँ।')}</p>
         <button type="button" className="ms-btn" onClick={() => onGo('program')}>
           {t('कार्यक्रम बनाएँ')}
         </button>
@@ -132,17 +132,15 @@ export default function ProgressView({ seva, onGo, toast }) {
     );
   }
 
-  const theme = themeOf(program.theme);
   const done = progress.completed;
   const pct = formatPercent(progress.percent);
+  const stair = stairOf(program, progress.done);
+  const stepsLine = `${stair.full} / ${stair.steps} ${t('सीढ़ियाँ')}`;
 
   return (
     <>
       <section className={`ms-card ms-hero${done ? ' done' : ''}`} aria-label={t('प्रगति')}>
         <h2>{program.name}</h2>
-        <button type="button" className="ms-chip" onClick={() => onGo('themes')}>
-          {t('थीम')}: {t(theme.name)}
-        </button>
         <div
           className="ms-meter"
           role="progressbar"
@@ -151,7 +149,7 @@ export default function ProgressView({ seva, onGo, toast }) {
           aria-valuenow={Math.round(progress.percent)}
           aria-label={t('प्रगति')}
         >
-          <ThemeArt theme={theme.id} percent={progress.percent} size={264} live label={t(theme.name)} />
+          <SevaStair {...stair} size={300} live label={stepsLine} caption={stepsLine} />
           <div className="ms-pct">
             <b>{pct}%</b>
             <span>
