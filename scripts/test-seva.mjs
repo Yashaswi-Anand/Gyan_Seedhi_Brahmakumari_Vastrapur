@@ -305,6 +305,77 @@ await test('order of sending: program, its entries, and only then its completion
   assert.equal(S.afterSaved(gone, gone, [`h:${e.entry.id}`]).hours[e.entry.id], undefined);
 });
 
+console.log('\nMansa Seva: deleting a program');
+
+await test('deleting a running program takes its hours with it; the earlier program is shown again', () => {
+  const first = start();
+  const withHours = add(first.state, first.program.id, TODAY, '2').state;
+  const v = S.checkProgram({ name: 'Second', start: TODAY, total: '20', daily: '1' }).value;
+  const second = S.withNewProgram(withHours, v, clock(), rand);
+  const e = add(second.state, second.program.id, TODAY, '3');
+  const gone = S.withoutProgram(e.state, second.program.id, clock());
+  assert.equal(S.activeProgram(gone).id, first.program.id);
+  assert.deepEqual(S.programList(gone).map((p) => p.name), ['World peace']);
+  assert.deepEqual(S.entriesOf(gone, second.program.id), []);
+  assert.equal(view(gone, first.program.id).done, 2); // the other program's hours are untouched
+  // nothing can be changed on it any more, and deleting twice changes nothing
+  assert.equal(S.withProgramChange(gone, second.program.id, { name: 'Back' }, clock()), gone);
+  assert.equal(S.withoutProgram(gone, second.program.id, clock()), gone);
+  // deleting the only program leaves none
+  assert.equal(S.activeProgram(S.withoutProgram(first.state, first.program.id, clock())), null);
+});
+
+await test('a completed program cannot be deleted', () => {
+  const { state, program } = start('2', '2');
+  const done = add(state, program.id, TODAY, '2').state;
+  assert.equal(S.withoutProgram(done, program.id, clock()), done);
+});
+
+await test('order of sending a deletion: the hours go first, then the program; then both are forgotten', () => {
+  const { state, program } = start();
+  const e = add(state, program.id, TODAY, '2');
+  const gone = S.withoutProgram(sent(e.state), program.id, clock());
+  const order = S.sendOrder(gone);
+  assert.deepEqual(order, [
+    { key: `h:${e.entry.id}`, open: false },
+    { key: `p:${program.id}`, open: false },
+  ]);
+  const after = S.afterSaved(gone, gone, order.map((s) => s.key));
+  assert.deepEqual([after.programs, after.hours, after.dirty], [{}, {}, {}]);
+});
+
+await test('a program deleted here stays deleted while Firestore still has it, even with hours from another phone', () => {
+  const { state, program } = start();
+  const e = add(state, program.id, TODAY, '2');
+  const synced = sent(e.state);
+  const gone = S.withoutProgram(synced, program.id, clock());
+  // meanwhile the other phone added an hour
+  const other = sent(add(synced, program.id, TODAY, '1').state);
+  const merged = S.mergeSeva(gone, remoteOf(other), TODAY);
+  assert.equal(S.activeProgram(merged), null);
+  assert.deepEqual(S.entriesOf(merged, program.id), []);
+  // the program and both entries are waiting to be removed, entries first
+  const order = S.sendOrder(merged).map((s) => s.key);
+  assert.equal(order.length, 3);
+  assert.equal(order[2], `p:${program.id}`);
+  const after = S.afterSaved(merged, merged, order);
+  assert.deepEqual([after.programs, after.hours, after.dirty], [{}, {}, {}]);
+});
+
+await test('a program deleted on another phone goes away here with its hours; one never sent stays', () => {
+  const first = start();
+  const a = sent(add(first.state, first.program.id, TODAY, '2').state);
+  const v = S.checkProgram({ name: 'Second', start: TODAY, total: '20', daily: '1' }).value;
+  const second = S.withNewProgram(a, v, clock(), rand); // made here, not sent yet
+  const e = add(second.state, second.program.id, TODAY, '1');
+  // Firestore has nothing left: the first program was deleted on the other phone
+  const merged = S.mergeSeva(e.state, { programs: [], hours: [] }, TODAY);
+  assert.deepEqual(S.programList(merged).map((p) => p.name), ['Second']);
+  assert.deepEqual(Object.keys(merged.hours), [e.entry.id]);
+  assert.ok(merged.dirty[`p:${second.program.id}`]);
+  assert.ok(merged.dirty[`h:${e.entry.id}`]);
+});
+
 /* ---------------- Part 2: firestore.rules on the emulator ---------------- */
 
 const emu = process.env.FIRESTORE_EMULATOR;
@@ -396,7 +467,17 @@ if (!emu) {
     await denied(put('seva_hours', `${M}_hour0005`, H('hour0005', 'prog0001')));
     await denied(fs.deleteDoc(fs.doc(db, 'seva_hours', `${M}_hour0001`)));
   });
-  await test('programs are never deleted; everything saved can be read back by mobile number', async () => {
+  await test('a running program can be deleted, after its hours; one never saved too', async () => {
+    const M5 = '9876500015';
+    await ok(put('seva_program', `${M5}_prog0001`, P('prog0001', {}, M5)));
+    await ok(put('seva_hours', `${M5}_hour0001`, H('hour0001', 'prog0001', {}, M5)));
+    await ok(fs.deleteDoc(fs.doc(db, 'seva_hours', `${M5}_hour0001`)));
+    await ok(fs.deleteDoc(fs.doc(db, 'seva_program', `${M5}_prog0001`)));
+    await ok(fs.deleteDoc(fs.doc(db, 'seva_program', `${M5}_neversaved1`))); // nothing there: fine
+    const left = await fs.getDocs(fs.query(fs.collection(db, 'seva_program'), fs.where('mobile', '==', M5)));
+    assert.equal(left.docs.length, 0);
+  });
+  await test('a completed program is never deleted; everything saved can be read back by mobile number', async () => {
     await denied(fs.deleteDoc(fs.doc(db, 'seva_program', `${M}_prog0001`)));
     const progs = await fs.getDocs(fs.query(fs.collection(db, 'seva_program'), fs.where('mobile', '==', M)));
     const hours = await fs.getDocs(fs.query(fs.collection(db, 'seva_hours'), fs.where('mobile', '==', M)));

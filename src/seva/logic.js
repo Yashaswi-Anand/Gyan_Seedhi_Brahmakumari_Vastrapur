@@ -63,15 +63,18 @@ export function expectedEndDate(start, total, daily) {
 /** An empty set of a person's seva data. */
 export const emptySeva = () => ({ programs: {}, hours: {}, dirty: {} });
 
+/** The programs a person sees: not the deleted ones still waiting for Firestore to remove them. */
+const livePrograms = (state) => Object.values(state.programs).filter((p) => !p.deleted);
+
 /** The program shown on the Progress tab: the newest one. */
 export function activeProgram(state) {
-  const list = Object.values(state.programs);
+  const list = livePrograms(state);
   if (!list.length) return null;
   return list.reduce((a, b) => (b.created > a.created || (b.created === a.created && b.id > a.id) ? b : a));
 }
 
 /** Every program, newest first. */
-export const programList = (state) => Object.values(state.programs).sort((a, b) => b.created - a.created || (b.id > a.id ? 1 : -1));
+export const programList = (state) => livePrograms(state).sort((a, b) => b.created - a.created || (b.id > a.id ? 1 : -1));
 
 /** A program's entries (not the removed ones), newest date first. */
 export function entriesOf(state, programId) {
@@ -219,8 +222,25 @@ export function withNewProgram(state, value, now = Date.now(), rand = Math.rando
 /** Changes the name, dates and hours of a running program. */
 export function withProgramChange(state, id, value, stamp = Date.now()) {
   const p = state.programs[id];
-  if (!p || p.completedOn) return state;
+  if (!p || p.completedOn || p.deleted) return state;
   return { ...state, programs: { ...state.programs, [id]: { ...p, ...value } }, dirty: touch(state, `p:${id}`, stamp) };
+}
+
+/**
+ * Deletes a running program and every hour added to it. A completed program is final and stays.
+ * Both are kept as markers until Firestore has removed them too (afterSaved then forgets them).
+ */
+export function withoutProgram(state, id, stamp = Date.now()) {
+  const p = state.programs[id];
+  if (!p || p.completedOn || p.deleted) return state;
+  const hours = { ...state.hours };
+  const dirty = { ...state.dirty, [`p:${id}`]: stamp };
+  for (const e of Object.values(state.hours)) {
+    if (e.program !== id || e.deleted) continue;
+    hours[e.id] = { ...e, deleted: true };
+    dirty[`h:${e.id}`] = stamp;
+  }
+  return { ...state, programs: { ...state.programs, [id]: { ...p, deleted: true } }, hours, dirty };
 }
 
 /**
@@ -253,16 +273,18 @@ export function withoutEntry(state, entryId, stamp = Date.now()) {
   return { ...state, hours: { ...state.hours, [entryId]: { ...e, deleted: true } }, dirty: touch(state, `h:${entryId}`, stamp) };
 }
 
-/** After Firestore saved these keys: they are no longer waiting, and removed entries can be forgotten. */
+/** After Firestore saved these keys: they are no longer waiting, and removed entries and deleted programs can be forgotten. */
 export function afterSaved(state, sentState, keys) {
   const dirty = { ...state.dirty };
   const hours = { ...state.hours };
+  const programs = { ...state.programs };
   for (const k of keys) {
     if (state.dirty[k] !== sentState.dirty[k]) continue; // changed again since this write
     delete dirty[k];
     if (k[0] === 'h' && hours[k.slice(2)]?.deleted) delete hours[k.slice(2)];
+    if (k[0] === 'p' && programs[k.slice(2)]?.deleted) delete programs[k.slice(2)];
   }
-  return { ...state, hours, dirty };
+  return { ...state, programs, hours, dirty };
 }
 
 /* ---------- joining this phone's copy with Firestore's ---------- */
@@ -270,6 +292,7 @@ export function afterSaved(state, sentState, keys) {
 /**
  * Joins Firestore's copy ({ programs: [], hours: [] }) into this phone's copy.
  * Programs: Firestore's wins unless this phone has a change still waiting; a completed one always wins.
+ * One deleted on another phone goes away here too, with its hours; one deleted here stays deleted.
  * Entries: every entry of either side is kept; one removed on another phone goes away here too;
  * one removed here stays removed. Then any program whose hours now reach its target is completed.
  */
@@ -286,15 +309,28 @@ export function mergeSeva(local, remote, today) {
       delete out.dirty[`p:${r.id}`];
     }
   }
-  // a program Firestore does not have yet is sent again
+  // a program Firestore no longer has, with nothing waiting here, was deleted on another phone: it goes, with its hours
+  // (one never sent is still waiting, so it stays and is sent)
   for (const id of Object.keys(out.programs)) {
-    if (!remoteP.has(id) && !out.dirty[`p:${id}`]) out.dirty[`p:${id}`] = 1;
+    if (remoteP.has(id) || out.dirty[`p:${id}`]) continue;
+    delete out.programs[id];
+    for (const e of Object.values(out.hours)) {
+      if (e.program !== id) continue;
+      delete out.hours[e.id];
+      delete out.dirty[`h:${e.id}`];
+    }
   }
   const remoteH = new Set();
   for (const r of remote.hours) {
     remoteH.add(r.id);
     const l = out.hours[r.id];
     if (l && l.deleted) continue; // removed here: the removal is still on its way
+    if (out.programs[r.program]?.deleted) {
+      // added on another phone to a program deleted here: removed with the program
+      out.hours[r.id] = { id: r.id, program: r.program, date: r.date, hours: r.hours, created: r.created, deleted: true };
+      out.dirty[`h:${r.id}`] = out.dirty[`p:${r.program}`];
+      continue;
+    }
     out.hours[r.id] = { id: r.id, program: r.program, date: r.date, hours: r.hours, created: r.created };
     delete out.dirty[`h:${r.id}`];
   }
@@ -307,7 +343,7 @@ export function mergeSeva(local, remote, today) {
     }
   }
   for (const p of Object.values(out.programs)) {
-    if (p.completedOn) continue;
+    if (p.completedOn || p.deleted) continue;
     const entries = entriesOf(out, p.id);
     if (entries.length && cents(sumHours(entries)) >= cents(p.total)) {
       const last = entries.reduce((d, e) => (e.date > d ? e.date : d), entries[0].date);
@@ -321,7 +357,8 @@ export function mergeSeva(local, remote, today) {
 /**
  * The order in which waiting changes go to Firestore: programs first (an entry needs its
  * program), then entries, then the programs that were completed (the rules close a completed
- * program, so its last entry has to be there first). Each step is { key, open }: `open` means
+ * program, so its last entry has to be there first). A deleted program also goes last: the rules
+ * look at the program to let its entries be removed. Each step is { key, open }: `open` means
  * "send this completed program without its completion for now".
  */
 export function sendOrder(state) {
@@ -332,7 +369,8 @@ export function sendOrder(state) {
   const last = [];
   for (const k of keys.filter((x) => x[0] === 'p').sort()) {
     const p = state.programs[k.slice(2)];
-    if (p && p.completedOn && waitingFor.has(p.id)) {
+    if (p && p.deleted) last.push({ key: k, open: false });
+    else if (p && p.completedOn && waitingFor.has(p.id)) {
       first.push({ key: k, open: true });
       last.push({ key: k, open: false });
     } else first.push({ key: k, open: false });

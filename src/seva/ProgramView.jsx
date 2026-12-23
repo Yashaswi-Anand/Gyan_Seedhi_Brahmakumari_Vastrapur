@@ -37,6 +37,7 @@ export default function ProgramView({ seva, onGo, toast }) {
   const [form, setForm] = useState(() => (running ? fromProgram(running) : blank(today)));
   const [errors, setErrors] = useState({});
   const [askNew, setAskNew] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
 
   const set = (k) => (e) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -150,6 +151,26 @@ export default function ProgramView({ seva, onGo, toast }) {
         <button type="button" className="ms-link" onClick={() => setAskNew(true)}>
           {t('नया कार्यक्रम शुरू करें')}
         </button>
+      )}
+      {editing && (
+        <button type="button" className="ms-link danger" onClick={() => setAskDelete(true)}>
+          {t('कार्यक्रम हटाएँ')}
+        </button>
+      )}
+      {askDelete && (
+        <ConfirmDialog
+          title="यह कार्यक्रम हटाएँ?"
+          message={`${running.name} · ${formatHours(progress.done)} ${t('घंटे')} — ${t('कार्यक्रम और इसमें जोड़े गए सभी घंटे हट जाएँगे। यह वापस नहीं आएगा।')}`}
+          confirmLabel="हाँ, हटाएँ"
+          onCancel={() => setAskDelete(false)}
+          onConfirm={() => {
+            setAskDelete(false);
+            if (seva.removeProgram()) {
+              toast(t('कार्यक्रम हटा दिया गया'));
+              onGo('progress');
+            }
+          }}
+        />
       )}
       {askNew && (
         <ConfirmDialog

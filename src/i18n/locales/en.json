@@ -648,5 +648,9 @@
   "अभी का कार्यक्रम अधूरा रहेगा और पुराने कार्यक्रमों में दिखेगा।": "The current program will stay unfinished and move to Earlier programs.",
   "हाँ, नया शुरू करें": "Yes, start a new one",
   "आपने अपना मनसा सेवा संकल्प सफलतापूर्वक पूरा किया!": "You have successfully completed your Mansa Seva Sankalp!",
-  "ओम शान्ति": "Om Shanti"
+  "ओम शान्ति": "Om Shanti",
+  "कार्यक्रम हटाएँ": "Delete program",
+  "यह कार्यक्रम हटाएँ?": "Delete this program?",
+  "कार्यक्रम और इसमें जोड़े गए सभी घंटे हट जाएँगे। यह वापस नहीं आएगा।": "The program and all hours added to it will be deleted. This cannot be undone.",
+  "कार्यक्रम हटा दिया गया": "Program deleted"
 }

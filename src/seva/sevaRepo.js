@@ -66,7 +66,8 @@ async function push(mobile, state, { key, open }) {
   try {
     if (key[0] === 'p') {
       const p = state.programs[id];
-      if (p) await setDoc(doc(db, 'seva_program', docId(mobile, id)), programDoc(mobile, p, open));
+      if (p && p.deleted) await deleteDoc(doc(db, 'seva_program', docId(mobile, id)));
+      else if (p) await setDoc(doc(db, 'seva_program', docId(mobile, id)), programDoc(mobile, p, open));
     } else {
       const e = state.hours[id];
       if (e && e.deleted) await deleteDoc(doc(db, 'seva_hours', docId(mobile, id)));

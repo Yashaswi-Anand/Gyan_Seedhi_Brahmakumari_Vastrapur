@@ -176,7 +176,9 @@ service cloud.firestore {
       allow update: if validSevaProgram(request.resource.data, id)
         && !('completedOn' in resource.data)
         && request.resource.data.created == resource.data.created;
-      allow delete: if false;
+      // a running program can be deleted (the app removes its hours first); a completed one stays for good
+      // (deleting one that was never saved here is allowed: there is nothing to protect)
+      allow delete: if resource == null || !('completedOn' in resource.data);
     }
 
     // seva_hours/{mobile}_{id}: hours of seva on one date (several entries a day are allowed)

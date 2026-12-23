@@ -15,6 +15,7 @@ import {
   withEntry,
   withNewProgram,
   withoutEntry,
+  withoutProgram,
   withProgramChange,
 } from './logic';
 import { fetchRemote, flush, loadLocal, saveLocal } from './sevaRepo';
@@ -142,5 +143,14 @@ export function useSeva(mobile) {
 
   const removeEntry = useCallback((id) => commit(withoutEntry(ref.current, id)), [commit]);
 
-  return { ...view, synced, saveProgram, addHours, removeEntry };
+  /** Deletes the running program with its hours. Returns false when there is none (a completed one stays). */
+  const removeProgram = useCallback(() => {
+    const cur = ref.current;
+    const active = activeProgram(cur);
+    if (!active || active.completedOn) return false;
+    commit(withoutProgram(cur, active.id));
+    return true;
+  }, [commit]);
+
+  return { ...view, synced, saveProgram, addHours, removeEntry, removeProgram };
 }
